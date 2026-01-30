@@ -1,0 +1,65 @@
+---
+import HeaderLink from './HeaderLink.astro';
+---
+
+<header class="site-header">
+	<nav class="nav">
+		<div class="header-logo">
+			<a href="/" aria-label="Fibra home">
+				<img
+					src="/fibra-header-logo.svg"
+					alt="Fibra"
+					class="logo"
+				/>
+			</a>
+		</div>
+
+		<div class="internal-links">
+			<HeaderLink href="/portafolio">PORTFOLIO</HeaderLink>
+			<HeaderLink href="/about">ABOUT US</HeaderLink>
+			<HeaderLink href="/blog">BLOG</HeaderLink>
+			<HeaderLink href="/contact">CONTACT</HeaderLink>
+		</div>
+	</nav>
+</header>
+
+<style>
+.site-header {
+	background-color: #f6f4ef;
+	height: 72px;               /* 🔑 CLAVE */
+	display: flex;
+	align-items: center;
+}
+
+.nav {
+	max-width: 1440px;
+	width: 100%;
+	margin: 0 auto;
+
+	display: flex;
+	align-items: center;        /* 🔑 CLAVE */
+	justify-content: space-between;
+}
+
+.logo {
+	width: 92px;
+	height: 48px;
+	object-fit: contain;
+	display: block;
+}
+
+.internal-links {
+	display: flex;
+	gap: 40px;
+}
+
+.internal-links :global(a) {
+	font-family: 'TWK Everett', sans-serif;
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 14px;
+	color: rgb(21, 21, 21);
+	text-decoration: none;
+	-webkit-font-smoothing: antialiased;
+}
+</style>
