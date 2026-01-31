@@ -3,40 +3,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectGrid from '../components/ProjectGrid.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 ---
-<BaseLayout title="Portafolio">
+
+<BaseLayout title="Fibra">
 	<ProjectGrid>
-		<ProjectCard
-			title="Dalima"
-			image="/dalima-1.jpg"
-		/>
-	</ProjectGrid>
-</BaseLayout>
+	<ProjectCard title="Dalima" image="/dalima-1.jpg" size="large" />
+	<ProjectCard title="Proyecto" image="/dalima-2.jpg" />
+	<ProjectCard title="Proyecto" image="/dalima-3.jpg" />
 
-<ProjectGrid>
-	<ProjectCard
-		title="Proyecto"
-		image="/projects/dalima-1.jpg"
-	/>
-    
-	<ProjectCard
-		title="Proyecto"
-		image="/projects/dalima-2.jpg"
-		size="large"
-	/>
+	<ProjectCard title="Proyecto" image="/dalima-4.jpg" />
+	<ProjectCard title="Proyecto" image="/dalima-1.jpg" size="large" />
+	<ProjectCard title="Proyecto" image="/dalima-2.jpg" />
 
-	<ProjectCard
-		title="Proyecto"
-		image="/projects/dalima-3.jpg"
-	/>
-
-	<ProjectCard
-		title="Proyecto"
-		image="/projects/dalima-4.jpg"
-	/>
-
-	<ProjectCard
-		title="Proyecto"
-		image="/projects/dalima-5.jpg"
-		size="large"
-	/>
+	<ProjectCard title="Proyecto" image="/dalima-3.jpg" />
+	<ProjectCard title="Proyecto" image="/dalima-4.jpg" />
+	<ProjectCard title="Proyecto" image="/dalima-1.jpg" size="large" />
 </ProjectGrid>
+
+</BaseLayout>

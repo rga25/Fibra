@@ -6,11 +6,33 @@
 .portfolio-grid {
 	max-width: 1440px;
 	margin: 0 auto;
-	padding: 0 36px;
+	padding: 72px 36px 140px;
 
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	column-gap: 24px;
-	row-gap: 32px;
+	column-count: 3;
+	column-gap: 28px;
+}
+
+/* ITEMS */
+.portfolio-grid > * {
+	display: inline-block;
+	width: 100%;
+	break-inside: avoid;
+	margin-bottom: 40px; /* ⬅️ MENOR y más natural */
+}
+
+/* responsive */
+@media (max-width: 1200px) {
+	.portfolio-grid {
+		column-count: 2;
+	}
+}
+
+@media (max-width: 720px) {
+	.portfolio-grid {
+		column-count: 1;
+		padding: 48px 20px 96px;
+	}
 }
 </style>
+
+

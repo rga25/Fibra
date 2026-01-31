@@ -56,11 +56,15 @@ body {
 	font-weight: 400;
 	background-color: var(--color-bg);
 	color: var(--color-text);
-	font-size: 15px;          /* CLAVE */
-	line-height: 1.35;        /* CLAVE */
+	font-size: 15px;
+	line-height: 1.35;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
+
+	min-height: 100vh;   /* 🔑 CLAVE */
+	display: block;      /* 🔑 ASEGURA FLUJO NORMAL */
 }
+
 
 /* =========================
    HEADINGS
