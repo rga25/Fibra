@@ -4,19 +4,30 @@ import ProjectGrid from '../components/ProjectGrid.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 ---
 
-<BaseLayout title="Fibra">
+<BaseLayout title="Portafolio">
 	<ProjectGrid>
-	<ProjectCard title="Dalima" image="/dalima-1.jpg" size="large" />
-	<ProjectCard title="Proyecto" image="/dalima-2.jpg" />
-	<ProjectCard title="Proyecto" image="/dalima-3.jpg" />
 
-	<ProjectCard title="Proyecto" image="/dalima-4.jpg" />
-	<ProjectCard title="Proyecto" image="/dalima-1.jpg" size="large" />
-	<ProjectCard title="Proyecto" image="/dalima-2.jpg" />
+		<!-- VIGDIS / LARGE / CENTRO -->
+		<div style="grid-column: 2;">
+			<ProjectCard
+				title="VIGDIS"
+				href="/portafolio/vigdis"
+				size="large"
+				images={[
+					'/Vidgis/Vidgis-1.jpg',
+					'/Vidgis/Vidgis-2.jpg',
+					'/Vidgis/Vidgis-3.jpg',
+					'/Vidgis/Vidgis-4.jpg',
+					'/Vidgis/Vidgis-5.gif',
+					'/Vidgis/Vidgis-6.avif',
+					'/Vidgis/Vidgis-7.avif',
+					'/Vidgis/Vidgis-8.gif',
+					'/Vidgis/Vidgis-9.avif',
+					'/Vidgis/Vidgis-10.avif',
+					'/Vidgis/Vidgis-11.avif'
+				]}
+			/>
+		</div>
 
-	<ProjectCard title="Proyecto" image="/dalima-3.jpg" />
-	<ProjectCard title="Proyecto" image="/dalima-4.jpg" />
-	<ProjectCard title="Proyecto" image="/dalima-1.jpg" size="large" />
-</ProjectGrid>
-
+	</ProjectGrid>
 </BaseLayout>

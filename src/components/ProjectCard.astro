@@ -1,69 +1,191 @@
 ---
+/*
+ ProjectCard.astro
+ Props:
+  - title: string
+  - images: string[] (rutas relativas en /public)
+  - size: 'normal' | 'large'
+  - href: string (enlace del proyecto)
+*/
 const {
-	title,
-	image,
-	size = 'normal' // 'normal' | 'large'
+  title = '',
+  images = [],
+  size = 'normal',
+  href = '#'
 } = Astro.props;
 ---
+<a href={href} class={`project-card ${size}`} aria-label={title || 'Project'}>
+  <div class="image-wrapper" data-images={JSON.stringify(images)}>
+    <img
+      src={images && images.length ? images[0] : '/blog-placeholder-1.jpg'}
+      alt={title || 'Project image'}
+      loading="lazy"
+      width="800"
+      height="1066"
+    />
+  </div>
 
-<article class={`project-card ${size}`}>
-	<img src={image} alt={title} loading="lazy" />
+  <div class="meta">
+    <span class="title">{title}</span>
+    <span class="arrow" aria-hidden="true">↗</span>
+  </div>
+</a>
 
-	<div class="meta">
-		<span class="title">{title}</span>
-		<span class="arrow">↗</span>
-	</div>
-</article>
+<script type="module">
+  // Evitamos genéricos TS en querySelector para no provocar warnings en el editor.
+  /** @type {NodeListOf<HTMLElement>} */
+  const cards = document.querySelectorAll('.project-card');
+
+  // Scroll reveal: IntersectionObserver para añadir .is-visible
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+        } else {
+          // opcional: dejar visible una vez mostrado -> comenta la línea siguiente
+          // entry.target.classList.remove('is-visible');
+        }
+      });
+    },
+    {
+      root: null,
+      rootMargin: '0px 0px -10% 0px',
+      threshold: 0.08,
+    }
+  );
+
+  cards.forEach((card) => {
+    revealObserver.observe(card);
+
+    const wrapper = /** @type {HTMLElement | null} */ (card.querySelector('.image-wrapper'));
+    if (!wrapper) return;
+
+    const imagesRaw = wrapper.dataset.images;
+    if (!imagesRaw) return;
+
+    /** @type {string[]} */
+    let images;
+    try {
+      images = JSON.parse(imagesRaw);
+    } catch (e) {
+      images = [];
+    }
+    if (!images || images.length <= 1) return;
+
+    const img = /** @type {HTMLImageElement | null} */ (wrapper.querySelector('img'));
+    if (!img) return;
+
+    let index = 0;
+    /** @type {number | null} */
+    let interval = null;
+
+    // start carousel on hover, stop on leave
+    wrapper.addEventListener('mouseenter', () => {
+      if (interval !== null) return; // ya activo
+      interval = window.setInterval(() => {
+        index = (index + 1) % images.length;
+        img.src = images[index];
+      }, 900);
+    });
+
+    wrapper.addEventListener('mouseleave', () => {
+      if (interval !== null) {
+        clearInterval(interval);
+        interval = null;
+      }
+      index = 0;
+      img.src = images[0];
+    });
+
+    // Si el proyecto deja de ser visible, reiniciar y limpiar intervalo
+    const cardObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) {
+            if (interval !== null) {
+              clearInterval(interval);
+              interval = null;
+            }
+            index = 0;
+            if (img) img.src = images[0];
+          }
+        });
+      },
+      { root: null, threshold: 0.0 }
+    );
+    cardObserver.observe(card);
+  });
+</script>
 
 <style>
-.project-card {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	width: 100%;
-}
+  /* Layout básico */
+  .project-card {
+    display: block;
+    width: 100%;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 420ms ease, transform 420ms ease;
+  }
 
-/* IMAGEN BASE */
-.project-card img {
-	width: 100%;
-	display: block;
-	object-fit: cover;
-	aspect-ratio: 3 / 4;
+  /* Cuando entra en viewport */
+  .project-card.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
 
-	transition: transform 0.4s ease, filter 0.4s ease;
-}
+  .image-wrapper {
+    width: 100%;
+    overflow: hidden;
+    background: var(--color-bg, #f6f4ef);
+    border-radius: 0px;
+  }
 
-/* VARIANTE GRANDE — MÁS DIFERENCIA */
-.project-card.large img {
-	aspect-ratio: 4 / 6; /* ⬅️ MÁS ALTA */
-}
+  .image-wrapper img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+    aspect-ratio: 3 / 4;
+    transition: transform 450ms ease;
+    will-change: transform;
+  }
 
-/* HOVER */
-.project-card:hover img {
-	transform: scale(1.015);
-	filter: brightness(0.96);
-}
+  /* Variante large (proporción distinta) */
+  .project-card.large .image-wrapper img {
+    aspect-ratio: 4 / 5;
+  }
 
-/* META */
-.meta {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	padding-top: 6px;
-}
+  /* Meta (nombre + flecha) */
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+  }
 
-.title {
-	font-family: 'TWK Everett', sans-serif;
-	font-size: 16px;
-	font-weight: 400;
-	line-height: 1;
-	color: #2f2f2f;
-}
+  .title {
+    font-family: 'TWK Everett', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: #111;
+    letter-spacing: 0.02em;
+  }
 
-.arrow {
-	font-size: 16px;
-	line-height: 1;
-	transform: translateY(-1px);
-}
+  .arrow {
+    font-size: 16px;
+    line-height: 1;
+    color: #222;
+  }
+
+  /* Preferencias de movimiento reducido */
+  @media (prefers-reduced-motion: reduce) {
+    .project-card,
+    .image-wrapper img {
+      transition: none !important;
+    }
+  }
 </style>
-

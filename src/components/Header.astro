@@ -23,12 +23,56 @@ import HeaderLink from './HeaderLink.astro';
 	</nav>
 </header>
 
+<script type="module">
+	const header = document.querySelector('.site-header');
+	if (!header) return;
+
+	let lastScrollY = window.scrollY;
+	let ticking = false;
+
+	window.addEventListener(
+		'scroll',
+		() => {
+			if (!ticking) {
+				window.requestAnimationFrame(() => {
+					const currentScrollY = window.scrollY;
+
+					// Scroll down → esconder
+					if (currentScrollY > lastScrollY && currentScrollY > 80) {
+						header.classList.add('is-hidden');
+					} 
+					// Scroll up → mostrar
+					else {
+						header.classList.remove('is-hidden');
+					}
+
+					lastScrollY = currentScrollY <= 0 ? 0 : currentScrollY;
+					ticking = false;
+				});
+				ticking = true;
+			}
+		},
+		{ passive: true }
+	);
+</script>
+
 <style>
 .site-header {
 	background-color: #f6f4ef;
-	height: 72px;               /* 🔑 CLAVE */
+	height: 72px; /* 🔑 CLAVE */
 	display: flex;
 	align-items: center;
+
+	position: sticky;
+	top: 0;
+	z-index: 50;
+
+	transition: transform 220ms ease;
+}
+
+/* estado oculto */
+.site-header.is-hidden {
+	transform: translateY(-100%);
 }
 
 .nav {
@@ -37,7 +81,7 @@ import HeaderLink from './HeaderLink.astro';
 	margin: 0 auto;
 
 	display: flex;
-	align-items: center;        /* 🔑 CLAVE */
+	align-items: center; /* 🔑 CLAVE */
 	justify-content: space-between;
 }
 
