@@ -1,35 +1,79 @@
-<section class="portfolio-grid">
-	<div class="grid-inner">
-		<slot />
+---
+import ProjectCard from './ProjectCard.astro';
+import type { Project } from '../consts';
+
+type Props = {
+	projects: Project[];
+};
+
+const { projects } = Astro.props;
+---
+
+<section class="portfolio-section">
+	<div class="portfolio-inner">
+		<div class="masonry">
+			{projects.map((project) => (
+				<div class="masonry-item">
+					<ProjectCard title={project.title} slug={project.slug} cover={project.cover} />
+				</div>
+			))}
+		</div>
 	</div>
 </section>
 
 <style>
-/* contenedor general */
-.portfolio-grid {
-	max-width: 1440px;
-	margin: 0 auto;
-	padding: 40px 36px;
-}
-
-/* grid editorial (fibra-like) */
-.grid-inner {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	column-gap: 24px;
-	row-gap: 48px;
-}
-
-/* responsive */
-@media (max-width: 1100px) {
-	.grid-inner {
-		grid-template-columns: repeat(2, 1fr);
+	.portfolio-section {
+		background: #f7f4ee;
 	}
-}
 
-@media (max-width: 640px) {
-	.grid-inner {
-		grid-template-columns: 1fr;
+	.portfolio-inner {
+		max-width: 1320px;
+		margin: 0 auto;
+		padding: 64px 40px;
 	}
-}
+
+	.masonry {
+		column-count: 3;
+		column-gap: 24px;
+		column-fill: balance;
+	}
+
+	.masonry-item {
+		break-inside: avoid;
+		page-break-inside: avoid;
+		-webkit-column-break-inside: avoid;
+		margin-bottom: 24px;
+		width: 100%;
+		display: block;
+	}
+
+	@media (max-width: 1024px) {
+		.portfolio-inner {
+			padding: 56px 32px;
+		}
+
+		.masonry {
+			column-count: 2;
+			column-gap: 20px;
+		}
+
+		.masonry-item {
+			margin-bottom: 20px;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.portfolio-inner {
+			padding: 40px 20px;
+		}
+
+		.masonry {
+			column-count: 1;
+			column-gap: 20px;
+		}
+
+		.masonry-item {
+			margin-bottom: 20px;
+		}
+	}
 </style>

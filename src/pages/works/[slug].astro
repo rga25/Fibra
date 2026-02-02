@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { projects, type Project } from '../../consts';
+
+export function getStaticPaths() {
+	return projects.map((project) => ({
+		params: { slug: project.slug },
+		props: { project },
+	}));
+}
+
+const { project } = Astro.props as { project: Project };
+---
+
+<BaseLayout title={project.title}>
+	<section class="work">
+		<div class="work-inner">
+			<h1>{project.title}</h1>
+			<div class="work-media">
+				<img src={project.cover} alt={project.title} loading="eager" decoding="async" />
+			</div>
+			<p>Proyecto en desarrollo. Mas detalles proximamente.</p>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.work {
+		background: #f7f4ee;
+	}
+
+	.work-inner {
+		max-width: 960px;
+		margin: 0 auto;
+		padding: 64px 40px;
+	}
+
+	.work-media {
+		margin: 28px 0 20px;
+		overflow: hidden;
+		border-radius: 4px;
+		background: #e9e6e0;
+	}
+
+	.work-media img {
+		width: 100%;
+		height: auto;
+		display: block;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: clamp(28px, 3vw, 40px);
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+	}
+
+	p {
+		margin: 0;
+		max-width: 60ch;
+		font-size: 16px;
+		line-height: 1.6;
+	}
+
+	@media (max-width: 640px) {
+		.work-inner {
+			padding: 40px 20px;
+		}
+	}
+</style>
