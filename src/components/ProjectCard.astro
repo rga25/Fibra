@@ -9,7 +9,7 @@ const { title, slug, cover } = Astro.props;
 const href = `/works/${slug}`;
 ---
 
-<a class="card" href={href}>
+<a class="card" href={href} data-reveal>
 	<div class="media">
 		<img src={cover} alt={title} loading="lazy" decoding="async" />
 	</div>
@@ -22,37 +22,54 @@ const href = `/works/${slug}`;
 
 <style>
 	.card {
+		position: relative;
 		display: block;
+		height: 100%;
 		text-decoration: none;
 		color: #1f1c17;
-	}
-
-	.media {
 		border-radius: 2px;
 		overflow: hidden;
 		background: #e9e6e0;
+		opacity: 0;
+		transform: translateY(20px);
+		transition: opacity 600ms ease-out, transform 600ms ease-out;
+	}
+
+	.card.is-visible {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	.media {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 	}
 
 	.media img {
 		width: 100%;
-		height: auto;
+		height: 100%;
 		display: block;
 		object-fit: cover;
-		transform: scale(1);
-		transform-origin: center;
-		transition: transform 240ms ease;
-	}
-
-	.card:hover .media img {
-		transform: scale(1.03);
 	}
 
 	.meta {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 14px 2px 0;
+		padding: 14px 16px;
 		gap: 12px;
+		background: linear-gradient(
+			0deg,
+			rgba(247, 244, 238, 0.92) 0%,
+			rgba(247, 244, 238, 0.7) 60%,
+			rgba(247, 244, 238, 0) 100%
+		);
 	}
 
 	.title {
@@ -64,13 +81,15 @@ const href = `/works/${slug}`;
 
 	.arrow {
 		font-size: 16px;
-		opacity: 0.7;
+		opacity: 0.75;
 		transform: translateY(-1px);
-		transition: opacity 220ms ease, transform 220ms ease;
 	}
 
-	.card:hover .arrow {
-		opacity: 1;
-		transform: translate(2px, -3px);
+	@media (prefers-reduced-motion: reduce) {
+		.card {
+			transition: none;
+			opacity: 1;
+			transform: none;
+		}
 	}
 </style>

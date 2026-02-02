@@ -7,13 +7,50 @@ type Props = {
 };
 
 const { projects } = Astro.props;
+
+const firstRowSlugs = new Set(['vidgis', 'pandilla', 'aware']);
+
+const columns = [
+	['vidgis', 'intipalka', 'mommade', 'indiespirit', 'void'],
+	['pandilla', 'cacaosuyo', 'yanquiza', 'mrperkins', 'shushupe'],
+	['aware', 'bamboobalance', 'dalima', 'koko9', 'mrsandean'],
+];
+
+const defaultRowSpan = 4;
+const rowSpanBySlug = new Map([['pandilla', 5]]);
+
+const projectsBySlug = new Map(projects.map((project) => [project.slug, project]));
+
+const orderedProjects = columns.flatMap((column, columnIndex) => {
+	let rowStart = 1;
+
+	return column.map((slug) => {
+		const project = projectsBySlug.get(slug);
+		if (!project) {
+			throw new Error(`Missing project for slug "${slug}" in projects.`);
+		}
+		const rowSpan = rowSpanBySlug.get(slug) ?? defaultRowSpan;
+		const entry = {
+			...project,
+			gridColumn: columnIndex + 1,
+			gridRowStart: rowStart,
+			gridRowSpan: rowSpan,
+		};
+
+		rowStart += rowSpan;
+		return entry;
+	});
+});
 ---
 
 <section class="portfolio-section">
 	<div class="portfolio-inner">
-		<div class="masonry">
-			{projects.map((project) => (
-				<div class="masonry-item">
+		<div class="portfolio-grid">
+			{orderedProjects.map((project) => (
+				<div
+					class={`portfolio-item${firstRowSlugs.has(project.slug) ? ` project--${project.slug}` : ''}`}
+					style={`--col:${project.gridColumn}; --row:${project.gridRowStart}; --span:${project.gridRowSpan};`}
+				>
 					<ProjectCard title={project.title} slug={project.slug} cover={project.cover} />
 				</div>
 			))}
@@ -21,59 +58,101 @@ const { projects } = Astro.props;
 	</div>
 </section>
 
+<script is:inline>
+	const items = document.querySelectorAll('[data-reveal]');
+	if (items.length) {
+		if ('IntersectionObserver' in window) {
+			const observer = new IntersectionObserver(
+				(entries, obs) => {
+					entries.forEach((entry) => {
+						if (entry.isIntersecting) {
+							entry.target.classList.add('is-visible');
+							obs.unobserve(entry.target);
+						}
+					});
+				},
+				{ threshold: 0.2, rootMargin: '0px 0px -10% 0px' }
+			);
+
+			items.forEach((item) => observer.observe(item));
+		} else {
+			items.forEach((item) => item.classList.add('is-visible'));
+		}
+	}
+</script>
+
 <style>
 	.portfolio-section {
 		background: #f7f4ee;
 	}
 
 	.portfolio-inner {
-		max-width: 1320px;
-		margin: 0 auto;
-		padding: 64px 40px;
-	}
-
-	.masonry {
-		column-count: 3;
-		column-gap: 24px;
-		column-fill: balance;
-	}
-
-	.masonry-item {
-		break-inside: avoid;
-		page-break-inside: avoid;
-		-webkit-column-break-inside: avoid;
-		margin-bottom: 24px;
 		width: 100%;
-		display: block;
+		margin: 0 auto;
+		padding: 64px clamp(16px, 4vw, 48px) 72px;
 	}
 
-	@media (max-width: 1024px) {
-		.portfolio-inner {
-			padding: 56px 32px;
+	.portfolio-grid {
+		--card-height: 440px;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 18px;
+		grid-auto-rows: var(--card-height);
+	}
+
+	.portfolio-item {
+		height: 100%;
+	}
+
+	@media (min-width: 810px) {
+		.portfolio-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 24px;
+			grid-auto-rows: 90px;
 		}
 
-		.masonry {
-			column-count: 2;
-			column-gap: 20px;
-		}
-
-		.masonry-item {
-			margin-bottom: 20px;
+		.portfolio-item {
+			grid-column: var(--col);
+			grid-row: var(--row) / span var(--span);
 		}
 	}
 
-	@media (max-width: 640px) {
-		.portfolio-inner {
-			padding: 40px 20px;
+	@media (min-width: 1200px) {
+		:global(.portfolio-item.project--vidgis .card),
+		:global(.portfolio-item.project--pandilla .card),
+		:global(.portfolio-item.project--aware .card) {
+			display: grid;
+			grid-template-rows: 1fr auto;
 		}
 
-		.masonry {
-			column-count: 1;
-			column-gap: 20px;
+		:global(.portfolio-item.project--vidgis .media),
+		:global(.portfolio-item.project--pandilla .media),
+		:global(.portfolio-item.project--aware .media) {
+			position: relative;
+			inset: auto;
+			min-height: 0;
 		}
 
-		.masonry-item {
-			margin-bottom: 20px;
+		:global(.portfolio-item.project--vidgis .meta),
+		:global(.portfolio-item.project--pandilla .meta),
+		:global(.portfolio-item.project--aware .meta) {
+			position: relative;
+			left: auto;
+			right: auto;
+			bottom: auto;
+			background: #f7f4ee;
+		}
+
+		:global(.portfolio-item.project--vidgis .media img) {
+			object-position: 50% 50%;
+		}
+
+		:global(.portfolio-item.project--pandilla .media img) {
+			object-position: 50% 45%;
+		}
+
+		:global(.portfolio-item.project--aware .media img) {
+			object-position: 50% 50%;
 		}
 	}
 </style>
