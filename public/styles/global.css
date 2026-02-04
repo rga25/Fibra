@@ -23,9 +23,11 @@
 }
 
 :root {
-	--color-bg: #f6f4ef;
-	--color-text: #111111;
-	--color-muted: #3a3a3a;
+	--color-bg: #faf9f3;
+	--color-text: #151515;
+	--color-muted: #3b3b3b;
+	--color-footer-bg: #151515;
+	--color-footer-text: #ffffff;
 }
 
 * {
@@ -34,31 +36,26 @@
 	box-sizing: border-box;
 }
 
+html,
+body {
+	width: 100%;
+}
+
 body {
 	font-family: 'TWK Everett', sans-serif;
+	font-size: 16px;
 	font-weight: 400;
-	background-color: var(--color-bg);
+	line-height: 1;
+	background: var(--color-bg);
 	color: var(--color-text);
-	font-size: 15px;
-	line-height: 1.35;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	min-height: 100vh;
+	overflow-x: hidden;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-	font-weight: 400;
-	line-height: 1.15;
-	letter-spacing: -0.01em;
-}
-
-p {
-	line-height: 1.4;
+main {
+	display: block;
 }
 
 a {

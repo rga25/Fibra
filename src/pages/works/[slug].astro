@@ -1,6 +1,9 @@
-﻿---
+---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { projects, type Project } from '../../consts';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import sharp from 'sharp';
 
 export function getStaticPaths() {
 	return projects.map((project) => ({
@@ -10,16 +13,127 @@ export function getStaticPaths() {
 }
 
 const { project } = Astro.props as { project: Project };
+
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const imageExts = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']);
+const folderName = project.cover.split('/')[1] ?? '';
+const folderPath = path.join(process.cwd(), 'public', folderName);
+
+type ImageEntry = { src: string; width: number; height: number; file: string; number?: number };
+type ImageGroup = { type: 'single'; image: ImageEntry } | { type: 'pair'; images: ImageEntry[] };
+
+let images: ImageEntry[] = [];
+
+try {
+	const files = (await fs.readdir(folderPath))
+		.filter((file) => imageExts.has(path.extname(file).toLowerCase()))
+		.sort((a, b) => collator.compare(a, b));
+
+	images = await Promise.all(
+		files.map(async (file) => {
+			let width = 0;
+			let height = 0;
+			try {
+				const meta = await sharp(path.join(folderPath, file)).metadata();
+				width = meta.width ?? 0;
+				height = meta.height ?? 0;
+			} catch {
+				// ignore metadata errors
+			}
+			const numberMatch = file.match(/vidgis-(\d+)/i);
+			return {
+				src: `/${folderName}/${file}`,
+				width,
+				height,
+				file,
+				number: numberMatch ? Number(numberMatch[1]) : undefined,
+			};
+		})
+	);
+} catch {
+	images = [{ src: project.cover, width: 0, height: 0, file: project.cover }];
+}
+
+const largeImages = images.filter((image) => image.width === 0 || image.width >= 1500);
+const smallImages = images.filter((image) => image.width > 0 && image.width < 1500);
+
+const isVidgis = project.slug === 'vidgis';
+const vidgisGroups: ImageGroup[] = [];
+
+if (isVidgis) {
+	const imagesByNumber = new Map<number, ImageEntry>();
+	images.forEach((image) => {
+		if (image.number) imagesByNumber.set(image.number, image);
+	});
+
+	const ordered: Array<number | number[]> = [
+		1,
+		2,
+		3,
+		4,
+		[5, 6],
+		7,
+		[8, 9],
+		10,
+		11,
+	];
+
+	ordered.forEach((item) => {
+		if (Array.isArray(item)) {
+			const pair = item.map((num) => imagesByNumber.get(num)).filter(Boolean) as ImageEntry[];
+			if (pair.length) {
+				vidgisGroups.push({ type: 'pair', images: pair });
+			}
+		} else {
+			const image = imagesByNumber.get(item);
+			if (image) vidgisGroups.push({ type: 'single', image });
+		}
+	});
+}
 ---
 
-<BaseLayout title={project.title}>
+<BaseLayout title={project.title} transparentHeader>
 	<section class="work">
 		<div class="work-inner">
-			<h1>{project.title}</h1>
-			<div class="work-media">
-				<img src={project.cover} alt={project.title} loading="eager" decoding="async" />
-			</div>
-			<p>Proyecto en desarrollo. Mas detalles proximamente.</p>
+			{isVidgis ? (
+				<div class="work-media-stack">
+					{vidgisGroups.map((group) =>
+						group.type === 'pair' ? (
+							<div class="work-media-grid">
+								{group.images.map((image) => (
+									<div class="work-media">
+										<img src={image.src} alt={project.title} loading="lazy" decoding="async" />
+									</div>
+								))}
+							</div>
+						) : (
+							<div class="work-media">
+								<img src={group.image.src} alt={project.title} loading="lazy" decoding="async" />
+							</div>
+						)
+					)}
+				</div>
+			) : (
+				<>
+					<div class="work-media-stack">
+						{largeImages.map((image) => (
+							<div class="work-media">
+								<img src={image.src} alt={project.title} loading="lazy" decoding="async" />
+							</div>
+						))}
+					</div>
+
+					{smallImages.length > 0 && (
+						<div class="work-media-grid">
+							{smallImages.map((image) => (
+								<div class="work-media">
+									<img src={image.src} alt={project.title} loading="lazy" decoding="async" />
+								</div>
+							))}
+						</div>
+					)}
+				</>
+			)}
 		</div>
 	</section>
 </BaseLayout>
@@ -30,15 +144,29 @@ const { project } = Astro.props as { project: Project };
 	}
 
 	.work-inner {
-		max-width: 960px;
-		margin: 0 auto;
-		padding: 64px clamp(16px, 4vw, 48px);
+		width: 100%;
+		margin: 0;
+		padding: 0;
+	}
+
+	.work-media-stack {
+		margin-top: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.work-media-grid {
+		height: 150vh;
+		margin-top: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0;
 	}
 
 	.work-media {
-		margin: 28px 0 20px;
 		overflow: hidden;
-		border-radius: 4px;
+		border-radius: 0;
 		background: #e9e6e0;
 	}
 
@@ -55,16 +183,16 @@ const { project } = Astro.props as { project: Project };
 		text-transform: uppercase;
 	}
 
-	p {
-		margin: 0;
-		max-width: 60ch;
-		font-size: 16px;
-		line-height: 1.6;
+	@media (max-width: 720px) {
+		.work-media-grid {
+			grid-template-columns: 1fr;
+		}
 	}
 
 	@media (max-width: 640px) {
-		.work-inner {
-			padding: 40px 20px;
+		.work-media-grid {
+			grid-template-columns: 1fr;
 		}
 	}
+
 </style>

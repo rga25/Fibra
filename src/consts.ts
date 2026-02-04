@@ -14,7 +14,7 @@ export type Project = {
 };
 
 export const projects: Project[] = [
-	{ title: 'Vidgis', slug: 'vidgis', cover: '/Vidgis/Vidgis-5.gif' },
+	{ title: 'Vigdis', slug: 'vidgis', cover: '/Vidgis/Vidgis-5.gif' },
 	{ title: 'Intipalka', slug: 'intipalka', cover: '/Intipalka/Intipalka-4.avif' },
 	{ title: 'Mom Made', slug: 'mommade', cover: '/Mommade/Mommade-1.avif' },
 	{ title: 'Indie Spirit', slug: 'indiespirit', cover: '/Indiespirit/Indiespirit-2.avif' },
@@ -22,13 +22,13 @@ export const projects: Project[] = [
 	{ title: 'Pandilla', slug: 'pandilla', cover: '/Pandilla/Pandilla-2.avif' },
 	{ title: 'Cacaosuyo', slug: 'cacaosuyo', cover: '/Cacaosuyo/Cacaosuyo-1.avif' },
 	{ title: 'Yanquiza', slug: 'yanquiza', cover: '/Yanquiza/Yanquiza-3.avif' },
-	{ title: 'Mr Perkins', slug: 'mrperkins', cover: '/Mrperkins/Mrperkins-9.avif' },
+	{ title: 'Perkins', slug: 'mrperkins', cover: '/Mrperkins/Mrperkins-9.avif' },
 	{ title: 'Shushupe', slug: 'shushupe', cover: '/Shushupe/Shushupe-5.avif' },
 	{ title: 'Aware', slug: 'aware', cover: '/Aware/Aware-1.avif' },
 	{ title: 'Bamboo Balance', slug: 'bamboobalance', cover: '/Bamboobalance/Bamboobalance-5.avif' },
 	{ title: 'Dalima', slug: 'dalima', cover: '/Dalima/Dalima-1.avif' },
-	{ title: 'Koko9', slug: 'koko9', cover: '/Koko9/Koko9-11.avif' },
-	{ title: 'Mrs Andean', slug: 'mrsandean', cover: '/Mrsandean/Mrsandean-1.avif' },
+	{ title: 'Koko 9', slug: 'koko9', cover: '/Koko9/Koko9-11.avif' },
+	{ title: 'Mrs.Andean', slug: 'mrsandean', cover: '/Mrsandean/Mrsandean-1.avif' },
 ];
 
 const missingCovers = projects

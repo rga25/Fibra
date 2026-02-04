@@ -1,15 +1,14 @@
 ---
-import type { ImageMetadata } from 'astro';
-import FallbackImage from '../assets/blog-placeholder-1.jpg';
-
 interface Props {
 	title: string;
 	description: string;
-	image?: ImageMetadata;
+	image?: string | { src: string };
 }
 
-const { title, description, image = FallbackImage } = Astro.props;
+const { title, description, image } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const defaultImage = '/fibra-header-logo.svg';
+const imagePath = typeof image === 'string' ? image : image?.src ?? defaultImage;
 ---
 
 <!-- Basic Meta -->
@@ -30,13 +29,13 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={Astro.url} />
-<meta property="og:image" content={new URL(image.src, Astro.url)} />
+<meta property="og:image" content={new URL(imagePath, Astro.url)} />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
-<meta name="twitter:image" content={new URL(image.src, Astro.url)} />
+<meta name="twitter:image" content={new URL(imagePath, Astro.url)} />
 
 <!-- Icons -->
 <link rel="icon" href="/favicon.ico" />

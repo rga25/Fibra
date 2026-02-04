@@ -1,18 +1,24 @@
 <footer class="site-footer">
 	<div class="footer-inner">
-		<div class="footer-brand">
+		<div class="footer-location">
 			<span>Fibra Studio</span>
-			<span class="brand-location">Lima, Perú</span>
+			<span>Lima, Peru</span>
 		</div>
 
-		<div class="footer-links">
-			<div class="link-col">
-				<a href="https://www.instagram.com/" target="_blank" rel="noreferrer">Instagram</a>
-				<a href="https://dribbble.com/" target="_blank" rel="noreferrer">Dribbble</a>
+		<div class="footer-socials">
+			<div class="footer-col">
+				<a href="https://www.instagram.com/fibra_branding/" target="_blank" rel="noreferrer"
+					>Instagram</a
+				>
+				<a href="https://dribbble.com/" target="_blank" rel="noreferrer">Dribble</a>
 			</div>
-			<div class="link-col">
-				<a href="https://www.linkedin.com/" target="_blank" rel="noreferrer">LinkedIn</a>
-				<a href="https://www.behance.net/" target="_blank" rel="noreferrer">Behance</a>
+			<div class="footer-col">
+				<a href="https://pe.linkedin.com/company/fibra-branding" target="_blank" rel="noreferrer"
+					>LinkedIn</a
+				>
+				<a href="https://www.behance.net/Fibra?locale=es_ES" target="_blank" rel="noreferrer"
+					>Behance</a
+				>
 			</div>
 		</div>
 	</div>
@@ -20,69 +26,78 @@
 
 <style>
 	.site-footer {
-		border-top: 1px solid rgba(0, 0, 0, 0.08);
-		background: var(--color-bg);
+		display: flex;
+		justify-content: center;
+		background: var(--color-footer-bg);
+		color: var(--color-footer-text);
 	}
 
 	.footer-inner {
-		max-width: 1440px;
-		margin: 0 auto;
-		padding: 28px 36px;
+		width: min(100%, 1440px);
+		padding: 24px 48px;
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: space-between;
-		gap: 24px;
+		gap: 40px;
 	}
 
-	.footer-brand {
+	.footer-location {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		font-size: 14px;
-		line-height: 1.2;
-		color: var(--color-text);
+		gap: 8px;
 	}
 
-	.brand-location {
-		color: var(--color-muted);
+	.footer-socials {
+		display: flex;
+		gap: 40px;
 	}
 
-	.footer-links {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(110px, auto));
-		gap: 24px 48px;
-	}
-
-	.link-col {
+	.footer-col {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 8px;
+		min-width: 78px;
 	}
 
-	.footer-links a {
-		font-size: 14px;
-		font-weight: 600;
-		color: var(--color-text);
+	.footer-location span,
+	.footer-col a {
+		font-family: 'TWK Everett', sans-serif;
+		font-size: 16px;
+		font-weight: 400;
+		line-height: 1;
+		color: var(--color-footer-text);
 	}
 
-	.footer-links a:hover {
-		color: var(--color-muted);
+	.footer-col a {
+		transition: opacity 180ms ease;
 	}
 
-	.brand-location {
-	font-weight: 500;
-	color: var(--color-muted);
-}
+	.footer-col a:hover {
+		opacity: 0.75;
+	}
 
-
-	@media (max-width: 720px) {
+	@media (max-width: 1439.98px) {
 		.footer-inner {
-			flex-direction: column;
-			align-items: flex-start;
+			width: min(100%, 810px);
+			padding: 24px 32px;
 		}
-		.footer-links {
-			grid-template-columns: 1fr 1fr;
-			gap: 12px 32px;
+
+		.footer-location span,
+		.footer-col a {
+			font-size: 14px;
+		}
+	}
+
+	@media (max-width: 809.98px) {
+		.footer-inner {
+			width: min(100%, 390px);
+			padding: 24px;
+			flex-direction: column;
+			gap: 48px;
+		}
+
+		.footer-socials {
+			gap: 16px;
 		}
 	}
 </style>

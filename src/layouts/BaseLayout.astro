@@ -1,13 +1,12 @@
-
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
-const { title = 'Fibra' } = Astro.props;
+const { title = 'Fibra Studio' } = Astro.props;
 ---
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,11 +16,9 @@ const { title = 'Fibra' } = Astro.props;
 
 	<body>
 		<Header />
-
 		<main>
 			<slot />
 		</main>
-
 		<Footer />
 	</body>
 </html>

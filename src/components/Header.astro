@@ -3,102 +3,105 @@ import HeaderLink from './HeaderLink.astro';
 ---
 
 <header class="site-header">
-	<nav class="nav">
-		<div class="header-logo">
-			<a href="/" aria-label="Fibra home">
-				<img
-					src="/fibra-header-logo.svg"
-					alt="Fibra"
-					class="logo"
-				/>
-			</a>
-		</div>
+	<nav class="site-nav" aria-label="Main navigation">
+		<a class="logo-link" href="/" aria-label="Fibra home">
+			<img src="/fibra-header-logo.svg" alt="Fibra" class="logo" />
+		</a>
 
-		<div class="internal-links">
+		<div class="desktop-links">
 			<HeaderLink href="/portafolio">PORTFOLIO</HeaderLink>
 			<HeaderLink href="/about">ABOUT US</HeaderLink>
 			<HeaderLink href="/blog">BLOG</HeaderLink>
 			<HeaderLink href="/contact">CONTACT</HeaderLink>
 		</div>
+
+		<span class="mobile-menu" aria-hidden="true">MENU</span>
 	</nav>
 </header>
 
-<script type="module">
-	const header = document.querySelector('.site-header');
-	if (!header) return;
-
-	let lastScrollY = window.scrollY;
-	let ticking = false;
-
-	window.addEventListener(
-		'scroll',
-		() => {
-			if (!ticking) {
-				window.requestAnimationFrame(() => {
-					const currentScrollY = window.scrollY;
-
-					if (currentScrollY > lastScrollY && currentScrollY > 80) {
-						header.classList.add('is-hidden');
-					} else {
-						header.classList.remove('is-hidden');
-					}
-
-					lastScrollY = currentScrollY <= 0 ? 0 : currentScrollY;
-					ticking = false;
-				});
-				ticking = true;
-			}
-		},
-		{ passive: true }
-	);
-</script>
-
 <style>
-.site-header {
-	background-color: #f6f4ef;
-	height: 72px;
-	display: flex;
-	align-items: center;
+	.site-header {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 20;
+		display: flex;
+		justify-content: center;
+		pointer-events: none;
+	}
 
-	position: sticky;
-	top: 0;
-	z-index: 50;
+	.site-nav {
+		pointer-events: auto;
+		width: min(100%, 1440px);
+		height: 84px;
+		padding: 20px 48px 16px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 40px;
+	}
 
-	transition: transform 220ms ease;
-}
+	.logo-link {
+		display: block;
+		flex: none;
+		width: 92px;
+		height: 48px;
+	}
 
-.site-header.is-hidden {
-	transform: translateY(-100%);
-}
+	.logo {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		display: block;
+	}
 
-.nav {
-	max-width: 1440px;
-	width: 100%;
-	margin: 0 auto;
+	.desktop-links {
+		display: flex;
+		align-items: center;
+		gap: 40px;
+	}
 
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
+	.desktop-links :global(a),
+	.mobile-menu {
+		font-family: 'TWK Everett', sans-serif;
+		font-size: 16px;
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: 0;
+		text-transform: uppercase;
+		color: var(--color-text);
+		white-space: nowrap;
+	}
 
-.logo {
-	width: 92px;
-	height: 48px;
-	object-fit: contain;
-	display: block;
-}
+	.mobile-menu {
+		display: none;
+	}
 
-.internal-links {
-	display: flex;
-	gap: 40px;
-}
+	@media (max-width: 1439.98px) {
+		.site-nav {
+			width: min(100%, 810px);
+			padding: 16px 32px 12px;
+		}
 
-.internal-links :global(a) {
-	font-family: 'TWK Everett', sans-serif;
-	font-size: 14px;
-	font-weight: 400;
-	line-height: 14px;
-	color: rgb(21, 21, 21);
-	-webkit-font-smoothing: antialiased;
-}
+		.desktop-links :global(a),
+		.mobile-menu {
+			font-size: 14px;
+		}
+	}
+
+	@media (max-width: 809.98px) {
+		.site-nav {
+			width: min(100%, 390px);
+			padding: 20px 24px 16px;
+		}
+
+		.desktop-links {
+			display: none;
+		}
+
+		.mobile-menu {
+			display: block;
+		}
+	}
 </style>

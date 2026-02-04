@@ -2,13 +2,13 @@
 import ProjectCard from './ProjectCard.astro';
 import type { Project } from '../consts';
 
+type CardAspect = 'default' | 'medium' | 'wide';
+
 type Props = {
 	projects: Project[];
 };
 
 const { projects } = Astro.props;
-
-const firstRowSlugs = new Set(['vidgis', 'pandilla', 'aware']);
 
 const columns = [
 	['vidgis', 'intipalka', 'mommade', 'indiespirit', 'void'],
@@ -16,45 +16,49 @@ const columns = [
 	['aware', 'bamboobalance', 'dalima', 'koko9', 'mrsandean'],
 ];
 
-const defaultRowSpan = 4;
-const rowSpanBySlug = new Map([['pandilla', 5]]);
+const aspectBySlug = new Map<string, CardAspect>([
+	['vidgis', 'medium'],
+	['intipalka', 'medium'],
+	['cacaosuyo', 'medium'],
+	['yanquiza', 'medium'],
+	['aware', 'medium'],
+	['koko9', 'medium'],
+	['mommade', 'wide'],
+	['shushupe', 'wide'],
+	['dalima', 'wide'],
+]);
 
 const projectsBySlug = new Map(projects.map((project) => [project.slug, project]));
 
-const orderedProjects = columns.flatMap((column, columnIndex) => {
-	let rowStart = 1;
-
-	return column.map((slug) => {
+const orderedColumns = columns.map((column) =>
+	column.map((slug) => {
 		const project = projectsBySlug.get(slug);
 		if (!project) {
 			throw new Error(`Missing project for slug "${slug}" in projects.`);
 		}
-		const rowSpan = rowSpanBySlug.get(slug) ?? defaultRowSpan;
-		const entry = {
-			...project,
-			gridColumn: columnIndex + 1,
-			gridRowStart: rowStart,
-			gridRowSpan: rowSpan,
-		};
 
-		rowStart += rowSpan;
-		return entry;
-	});
-});
+		return {
+			...project,
+			aspect: aspectBySlug.get(slug) ?? 'default',
+		};
+	})
+);
 ---
 
 <section class="portfolio-section">
 	<div class="portfolio-inner">
-		<div class="portfolio-grid">
-			{orderedProjects.map((project) => (
-				<div
-					class={`portfolio-item${firstRowSlugs.has(project.slug) ? ` project--${project.slug}` : ''}`}
-					style={`--col:${project.gridColumn}; --row:${project.gridRowStart}; --span:${project.gridRowSpan};`}
-				>
-					<ProjectCard title={project.title} slug={project.slug} cover={project.cover} />
-				</div>
-			))}
-		</div>
+		{orderedColumns.map((column) => (
+			<div class="portfolio-column">
+				{column.map((project) => (
+					<ProjectCard
+						title={project.title}
+						slug={project.slug}
+						cover={project.cover}
+						aspect={project.aspect}
+					/>
+				))}
+			</div>
+		))}
 	</div>
 </section>
 
@@ -71,7 +75,7 @@ const orderedProjects = columns.flatMap((column, columnIndex) => {
 						}
 					});
 				},
-				{ threshold: 0.2, rootMargin: '0px 0px -10% 0px' }
+				{ threshold: 0.1, rootMargin: '0px 0px -8% 0px' }
 			);
 
 			items.forEach((item) => observer.observe(item));
@@ -83,76 +87,37 @@ const orderedProjects = columns.flatMap((column, columnIndex) => {
 
 <style>
 	.portfolio-section {
-		background: #f7f4ee;
+		display: flex;
+		justify-content: center;
 	}
 
 	.portfolio-inner {
-		width: 100%;
-		margin: 0 auto;
-		padding: 64px clamp(16px, 4vw, 48px) 72px;
-	}
-
-	.portfolio-grid {
-		--card-height: 440px;
+		width: min(100%, 1440px);
+		padding: 84px 48px 24px;
 		display: grid;
-		grid-template-columns: 1fr;
-		gap: 18px;
-		grid-auto-rows: var(--card-height);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 24px;
 	}
 
-	.portfolio-item {
-		height: 100%;
+	.portfolio-column {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+		min-width: 0;
 	}
 
-	@media (min-width: 810px) {
-		.portfolio-grid {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-			gap: 24px;
-			grid-auto-rows: 90px;
-		}
-
-		.portfolio-item {
-			grid-column: var(--col);
-			grid-row: var(--row) / span var(--span);
+	@media (max-width: 1439.98px) {
+		.portfolio-inner {
+			width: min(100%, 810px);
+			padding: 84px 32px 24px;
 		}
 	}
 
-	@media (min-width: 1200px) {
-		:global(.portfolio-item.project--vidgis .card),
-		:global(.portfolio-item.project--pandilla .card),
-		:global(.portfolio-item.project--aware .card) {
-			display: grid;
-			grid-template-rows: 1fr auto;
-		}
-
-		:global(.portfolio-item.project--vidgis .media),
-		:global(.portfolio-item.project--pandilla .media),
-		:global(.portfolio-item.project--aware .media) {
-			position: relative;
-			inset: auto;
-			min-height: 0;
-		}
-
-		:global(.portfolio-item.project--vidgis .meta),
-		:global(.portfolio-item.project--pandilla .meta),
-		:global(.portfolio-item.project--aware .meta) {
-			position: relative;
-			left: auto;
-			right: auto;
-			bottom: auto;
-			background: #f7f4ee;
-		}
-
-		:global(.portfolio-item.project--vidgis .media img) {
-			object-position: 50% 50%;
-		}
-
-		:global(.portfolio-item.project--pandilla .media img) {
-			object-position: 50% 45%;
-		}
-
-		:global(.portfolio-item.project--aware .media img) {
-			object-position: 50% 50%;
+	@media (max-width: 809.98px) {
+		.portfolio-inner {
+			width: min(100%, 390px);
+			padding: 84px 24px 24px;
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>
