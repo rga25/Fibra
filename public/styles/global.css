@@ -7,7 +7,7 @@
 }
 
 @font-face {
-	font-family: 'TWK Everett';
+	font-family: 'TWK Everett Bold';
 	src: url('/fonts/TWKEverett-Bold.otf') format('opentype');
 	font-weight: 700;
 	font-style: normal;
@@ -22,12 +22,21 @@
 	font-display: swap;
 }
 
+@font-face {
+	font-family: 'TWK Everett Mono Light';
+	src: url('/fonts/TWKEverettMono-Light.otf') format('opentype');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
 :root {
+	--site-max-width: 1905px;
 	--color-bg: #faf9f3;
 	--color-text: #151515;
 	--color-muted: #3b3b3b;
-	--color-footer-bg: #151515;
-	--color-footer-text: #ffffff;
+	--color-footer-bg: var(--color-bg);
+	--color-footer-text: var(--color-text);
 }
 
 * {
@@ -56,6 +65,8 @@ body {
 
 main {
 	display: block;
+	width: min(100%, var(--site-max-width));
+	margin: 0 auto;
 }
 
 a {
@@ -68,3 +79,4 @@ img {
 	height: auto;
 	display: block;
 }
+

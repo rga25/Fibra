@@ -1,0 +1,237 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import { getCollection } from 'astro:content';
+
+const preferredOrder = [
+	'mejor-studio-peruano-2025',
+	'best-design-studio-in-peru',
+	'branding-cultura-identidad-local',
+];
+
+const orderIndex = new Map(preferredOrder.map((slug, index) => [slug, index]));
+
+const posts = (await getCollection('blog')).sort((a, b) => {
+	const aOrder = orderIndex.get(a.id);
+	const bOrder = orderIndex.get(b.id);
+
+	if (aOrder !== undefined || bOrder !== undefined) {
+		if (aOrder === undefined) return 1;
+		if (bOrder === undefined) return -1;
+		return aOrder - bOrder;
+	}
+
+	return b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+});
+---
+
+<BaseLayout title="Blog">
+	<section class="blog">
+		<div class="blog-inner">
+			<header class="blog-header">
+				<h1 class="blog-title">Our Stories</h1>
+			</header>
+
+			<div class="blog-list">
+				{posts.map((post) => (
+					<article class="blog-item">
+						<a class="blog-link" href={`/blog/${post.id}/`}>
+							<div class="blog-thumb" aria-hidden="true">
+								{post.data.heroImage ? (
+									<img
+										src={post.data.heroImage}
+										alt={post.data.heroAlt ?? post.data.title}
+										loading="lazy"
+										decoding="async"
+									/>
+								) : null}
+							</div>
+							<div class="blog-meta">
+								<h2 class="blog-item-title">{post.data.title}</h2>
+								<span class="blog-date">
+									<FormattedDate date={post.data.pubDate} />
+								</span>
+							</div>
+							{Array.isArray(post.data.tags) && post.data.tags.length ? (
+								<div class="blog-tags">
+									{post.data.tags.map((tag) => (
+										<span class="blog-tag">{tag}</span>
+									))}
+								</div>
+							) : null}
+						</a>
+					</article>
+				))}
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	:global(html),
+	:global(body) {
+		height: 100%;
+		overflow: hidden;
+	}
+
+	:global(body) {
+		min-height: 100%;
+	}
+
+	.blog {
+		display: flex;
+		justify-content: center;
+	}
+
+	.blog-inner {
+		width: min(100%, 1920px);
+		min-height: calc(100vh - 84px);
+		padding: 140px 48px 80px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 56px;
+	}
+
+	.blog-header {
+		width: min(100%, 760px);
+		text-align: center;
+	}
+
+	.blog-title {
+		margin: 0;
+		font-family: 'TWK Everett', sans-serif;
+		font-size: clamp(38px, 6vw, 72px);
+		font-weight: 400;
+		line-height: 0.98;
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--color-text);
+	}
+
+	.blog-list {
+		width: 100%;
+		max-width: 760px;
+		display: flex;
+		flex-direction: column;
+		gap: 26px;
+		align-items: center;
+	}
+
+	.blog-item {
+		width: 100%;
+		display: flex;
+		justify-content: center;
+	}
+
+	.blog-link {
+		display: grid;
+		grid-template-columns: 140px minmax(0, 1fr) auto;
+		gap: 24px;
+		align-items: center;
+		text-decoration: none;
+		color: inherit;
+		width: 100%;
+		max-width: 700px;
+	}
+
+	.blog-thumb {
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		border-radius: 16px;
+		background: #e6e2d9;
+		overflow: hidden;
+	}
+
+	.blog-thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	.blog-meta {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.blog-item-title {
+		margin: 0;
+		font-family: 'TWK Everett', sans-serif;
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1.25;
+		text-transform: none;
+		color: var(--color-text);
+	}
+
+	.blog-date {
+		font-family: 'TWK Everett Mono Light', 'TWK Everett Mono', monospace;
+		font-size: 12px;
+		color: var(--color-muted);
+	}
+
+	.blog-date time {
+		font: inherit;
+	}
+
+	.blog-tags {
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		justify-self: end;
+	}
+
+	.blog-tag {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 6px 12px;
+		border-radius: 999px;
+		background: #ece8df;
+		font-family: 'TWK Everett Mono Light', 'TWK Everett Mono', monospace;
+		font-size: 12px;
+		letter-spacing: 0.02em;
+		color: var(--color-muted);
+	}
+
+	.blog-link:hover .blog-item-title {
+		opacity: 0.75;
+	}
+
+	@media (max-width: 1439.98px) {
+		.blog-inner {
+			width: min(100%, 810px);
+			min-height: 0;
+			padding: 120px 32px 72px;
+		}
+	}
+
+	@media (max-width: 809.98px) {
+		.blog-inner {
+			width: min(100%, 390px);
+			padding: 112px 24px 56px;
+			gap: 40px;
+		}
+
+		.blog-title {
+			font-size: clamp(32px, 11vw, 42px);
+		}
+
+		.blog-link {
+			grid-template-columns: 96px minmax(0, 1fr);
+			grid-template-rows: auto auto;
+			align-items: start;
+		}
+
+		.blog-tags {
+			grid-column: 2 / -1;
+			justify-self: start;
+		}
+
+		.blog-item-title {
+			font-size: 16px;
+		}
+	}
+</style>

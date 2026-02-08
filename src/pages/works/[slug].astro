@@ -16,124 +16,162 @@ const { project } = Astro.props as { project: Project };
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const imageExts = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']);
+const videoExts = new Set(['.mp4']);
 const folderName = project.cover.split('/')[1] ?? '';
 const folderPath = path.join(process.cwd(), 'public', folderName);
 
-type ImageEntry = { src: string; width: number; height: number; file: string; number?: number };
-type ImageGroup = { type: 'single'; image: ImageEntry } | { type: 'pair'; images: ImageEntry[] };
+type MediaKind = 'image' | 'video';
+type MediaEntry = { src: string; width: number; height: number; file: string; number?: number; kind: MediaKind };
+type MediaGroup = { type: 'single'; media: MediaEntry } | { type: 'pair'; media: MediaEntry[] };
 
-let images: ImageEntry[] = [];
+const buildGroups = (ordered: Array<number | number[]>, mediaByNumber: Map<number, MediaEntry>) => {
+	const groups: MediaGroup[] = [];
+	ordered.forEach((item) => {
+		if (Array.isArray(item)) {
+			const pair = item.map((num) => mediaByNumber.get(num)).filter(Boolean) as MediaEntry[];
+			if (pair.length) groups.push({ type: 'pair', media: pair });
+		} else {
+			const media = mediaByNumber.get(item);
+			if (media) groups.push({ type: 'single', media });
+		}
+	});
+	return groups;
+};
+
+let mediaEntries: MediaEntry[] = [];
 
 try {
 	const files = (await fs.readdir(folderPath))
-		.filter((file) => imageExts.has(path.extname(file).toLowerCase()))
+		.filter((file) => {
+			const ext = path.extname(file).toLowerCase();
+			return imageExts.has(ext) || videoExts.has(ext);
+		})
 		.sort((a, b) => collator.compare(a, b));
 
-	images = await Promise.all(
+	mediaEntries = await Promise.all(
 		files.map(async (file) => {
+			const ext = path.extname(file).toLowerCase();
+			const kind: MediaKind = videoExts.has(ext) ? 'video' : 'image';
 			let width = 0;
 			let height = 0;
-			try {
-				const meta = await sharp(path.join(folderPath, file)).metadata();
-				width = meta.width ?? 0;
-				height = meta.height ?? 0;
-			} catch {
-				// ignore metadata errors
+			if (kind === 'image') {
+				try {
+					const meta = await sharp(path.join(folderPath, file)).metadata();
+					width = meta.width ?? 0;
+					height = meta.height ?? 0;
+				} catch {
+					// ignore metadata errors
+				}
 			}
-			const numberMatch = file.match(/vidgis-(\d+)/i);
+			const numberMatch = file.match(/-(\d+)\./i);
 			return {
 				src: `/${folderName}/${file}`,
 				width,
 				height,
 				file,
 				number: numberMatch ? Number(numberMatch[1]) : undefined,
+				kind,
 			};
 		})
 	);
 } catch {
-	images = [{ src: project.cover, width: 0, height: 0, file: project.cover }];
+	mediaEntries = [{ src: project.cover, width: 0, height: 0, file: project.cover, kind: 'image' }];
 }
 
-const largeImages = images.filter((image) => image.width === 0 || image.width >= 1500);
-const smallImages = images.filter((image) => image.width > 0 && image.width < 1500);
+const orderBySlug = new Map<string, Array<number | number[]>>([
+	['vidgis', [1, 2, 3, 4, [5, 6], 7, [8, 9], 10, 11]],
+	['aware', [1, 2, 3, [4, 5], 6, [7, 8], [9, 10], [11, 12], 13]],
+	['intipalka', [1, [2, 3], 4, 5, [6, 7], 8, 9, 10, [11, 12]]],
+	['cacaosuyo', [1, 2, 3, 4, 5, 6, 7]],
+	['bamboobalance', [1, 2, [3, 4], [5, 6], 7, 8, 9, 10]],
+	['pandilla', [1, [2, 3], 4, [5, 6], 7, 8, 9, 10, [11, 12], 13, 14, [15, 16], 17, 18, 19, 20]],
+	['indiespirit', [1, [2, 3], 4, 5, 6, [7, 8], 9]],
+	['yanquiza', [1, 2, [3, 4], 5, 6, [7, 8], 9, 10]],
+	['dalima', [1, 2, [3, 4], [5, 6], 7, [8, 9], 10, [11, 12], 13]],
+	['mrperkins', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
+	['koko9', [1, 2, [3, 4], 5, [6, 7], 8, 9, 10]],
+	['mommade', [1, 2, [3, 4], 5, [6, 7], [8, 9], [10, 11], 12, 13]],
+	['void', [1, [2, 3], 4, 5, 6, 7, 8]],
+	['shushupe', [1, 2, 3, 4]],
+	['mrsandean', [1, [2, 3], 4, 5, 6, [7, 8], 9, 10, 11, 12]],
+]);
 
-const isVidgis = project.slug === 'vidgis';
-const vidgisGroups: ImageGroup[] = [];
-
-if (isVidgis) {
-	const imagesByNumber = new Map<number, ImageEntry>();
-	images.forEach((image) => {
-		if (image.number) imagesByNumber.set(image.number, image);
-	});
-
-	const ordered: Array<number | number[]> = [
-		1,
-		2,
-		3,
-		4,
-		[5, 6],
-		7,
-		[8, 9],
-		10,
-		11,
-	];
-
-	ordered.forEach((item) => {
-		if (Array.isArray(item)) {
-			const pair = item.map((num) => imagesByNumber.get(num)).filter(Boolean) as ImageEntry[];
-			if (pair.length) {
-				vidgisGroups.push({ type: 'pair', images: pair });
-			}
-		} else {
-			const image = imagesByNumber.get(item);
-			if (image) vidgisGroups.push({ type: 'single', image });
-		}
-	});
+const order = orderBySlug.get(project.slug);
+if (!order) {
+	throw new Error(`Missing image order for project "${project.slug}".`);
 }
+
+const mediaByNumber = new Map<number, MediaEntry>();
+mediaEntries.forEach((entry) => {
+	if (entry.number) mediaByNumber.set(entry.number, entry);
+});
+
+const missingNumbers: number[] = [];
+order.forEach((item) => {
+	if (Array.isArray(item)) {
+		item.forEach((num) => {
+			if (!mediaByNumber.has(num)) missingNumbers.push(num);
+		});
+	} else if (!mediaByNumber.has(item)) {
+		missingNumbers.push(item);
+	}
+});
+
+if (missingNumbers.length > 0) {
+	const uniqueMissing = Array.from(new Set(missingNumbers)).sort((a, b) => a - b);
+	throw new Error(`Missing media file(s) for "${project.slug}": ${uniqueMissing.join(', ')}`);
+}
+
+const groupedMedia = buildGroups(order, mediaByNumber);
 ---
 
 <BaseLayout title={project.title} transparentHeader>
 	<section class="work">
 		<div class="work-inner">
-			{isVidgis ? (
-				<div class="work-media-stack">
-					{vidgisGroups.map((group) =>
-						group.type === 'pair' ? (
-							<div class="work-media-grid">
-								{group.images.map((image) => (
-									<div class="work-media">
-										<img src={image.src} alt={project.title} loading="lazy" decoding="async" />
-									</div>
-								))}
-							</div>
-						) : (
-							<div class="work-media">
-								<img src={group.image.src} alt={project.title} loading="lazy" decoding="async" />
-							</div>
-						)
-					)}
-				</div>
-			) : (
-				<>
-					<div class="work-media-stack">
-						{largeImages.map((image) => (
-							<div class="work-media">
-								<img src={image.src} alt={project.title} loading="lazy" decoding="async" />
-							</div>
-						))}
-					</div>
-
-					{smallImages.length > 0 && (
+			<div class="work-media-stack">
+				{groupedMedia.map((group) =>
+					group.type === 'pair' ? (
 						<div class="work-media-grid">
-							{smallImages.map((image) => (
+							{group.media.map((item) => (
 								<div class="work-media">
-									<img src={image.src} alt={project.title} loading="lazy" decoding="async" />
+									{item.kind === 'video' ? (
+										<video
+											src={item.src}
+											autoplay
+											loop
+											muted
+											playsinline
+											preload="metadata"
+										/>
+									) : (
+										<img src={item.src} alt={project.title} loading="lazy" decoding="async" />
+									)}
 								</div>
 							))}
 						</div>
-					)}
-				</>
-			)}
+					) : (
+						<div class="work-media">
+							{group.media.kind === 'video' ? (
+								<video
+									src={group.media.src}
+									autoplay
+									loop
+									muted
+									playsinline
+									preload="metadata"
+								/>
+							) : (
+								<img
+									src={group.media.src}
+									alt={project.title}
+									loading="lazy"
+									decoding="async"
+								/>
+							)}
+						</div>
+					)
+				)}
+			</div>
 		</div>
 	</section>
 </BaseLayout>
@@ -141,6 +179,9 @@ if (isVidgis) {
 <style>
 	.work {
 		background: #f7f4ee;
+		width: 100vw;
+		margin-left: calc(50% - 50vw);
+		margin-right: calc(50% - 50vw);
 	}
 
 	.work-inner {
@@ -157,11 +198,26 @@ if (isVidgis) {
 	}
 
 	.work-media-grid {
-		height: 150vh;
+		--pair-aspect: 5 / 4;
 		margin-top: 0;
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+		align-content: start;
 		gap: 0;
+	}
+
+	.work-media-grid .work-media {
+		aspect-ratio: var(--pair-aspect);
+	}
+
+	.work-media-grid .work-media img,
+	.work-media-grid .work-media video {
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		object-fit: cover;
+		object-position: 50% 50%;
 	}
 
 	.work-media {
@@ -170,10 +226,13 @@ if (isVidgis) {
 		background: #e9e6e0;
 	}
 
-	.work-media img {
+	.work-media img,
+	.work-media video {
 		width: 100%;
 		height: auto;
 		display: block;
+		object-fit: contain;
+		object-position: 50% 50%;
 	}
 
 	h1 {
@@ -187,6 +246,16 @@ if (isVidgis) {
 		.work-media-grid {
 			grid-template-columns: 1fr;
 		}
+
+		.work-media-grid .work-media {
+			aspect-ratio: auto;
+		}
+
+		.work-media-grid .work-media img,
+		.work-media-grid .work-media video {
+			height: auto;
+			object-fit: contain;
+		}
 	}
 
 	@media (max-width: 640px) {
@@ -194,5 +263,4 @@ if (isVidgis) {
 			grid-template-columns: 1fr;
 		}
 	}
-
 </style>

@@ -9,14 +9,23 @@ import HeaderLink from './HeaderLink.astro';
 		</a>
 
 		<div class="desktop-links">
-			<HeaderLink href="/portafolio">PORTFOLIO</HeaderLink>
-			<HeaderLink href="/about">ABOUT US</HeaderLink>
+			<HeaderLink href="/portafolio">PORTAFOLIO</HeaderLink>
+			<HeaderLink href="/about-us">ABOUT US</HeaderLink>
 			<HeaderLink href="/blog">BLOG</HeaderLink>
 			<HeaderLink href="/contact">CONTACT</HeaderLink>
 		</div>
 
-		<span class="mobile-menu" aria-hidden="true">MENU</span>
+		<button class="mobile-toggle" type="button" aria-expanded="false" aria-controls="mobile-panel">
+			MENU
+		</button>
 	</nav>
+
+	<div class="mobile-panel" id="mobile-panel" aria-hidden="true">
+		<a href="/portafolio">PORTFOLIO</a>
+		<a href="/about-us">ABOUT US</a>
+		<a href="/contact">CONTACT</a>
+		<a href="/blog">BLOG</a>
+	</div>
 </header>
 
 <style>
@@ -25,17 +34,27 @@ import HeaderLink from './HeaderLink.astro';
 		top: 0;
 		left: 0;
 		right: 0;
-		z-index: 20;
+		padding: 0px 48px 16px 48px;
 		display: flex;
 		justify-content: center;
+		pointer-events: none;
+		opacity: 1;
+		transition: opacity 500ms ease;
+	}
+
+	.site-header.is-hidden {
+		opacity: 0;
+	}
+
+	.site-header.is-hidden .site-nav {
 		pointer-events: none;
 	}
 
 	.site-nav {
 		pointer-events: auto;
-		width: min(100%, 1440px);
-		height: 84px;
-		padding: 20px 48px 16px;
+		width: 100%;
+		height: auto;
+		padding:20px 48px 16px 48px;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -63,9 +82,9 @@ import HeaderLink from './HeaderLink.astro';
 	}
 
 	.desktop-links :global(a),
-	.mobile-menu {
+	.mobile-toggle {
 		font-family: 'TWK Everett', sans-serif;
-		font-size: 16px;
+		font-size: clamp(0.75rem, 0.5vw + 0.65rem, 1.125rem);
 		font-weight: 400;
 		line-height: 1;
 		letter-spacing: 0;
@@ -74,25 +93,76 @@ import HeaderLink from './HeaderLink.astro';
 		white-space: nowrap;
 	}
 
-	.mobile-menu {
+	.mobile-toggle {
+		border: none;
+		background: transparent;
+		padding: 0;
+		cursor: pointer;
+	}
+
+	.desktop-links :global(a) {
+		transition: color 180ms ease;
+	}
+
+	.desktop-links :global(a:hover),
+	.desktop-links :global(a:focus-visible) {
+		color: color-mix(in srgb, var(--color-text) 70%, #fff 30%);
+	}
+
+	.mobile-toggle {
 		display: none;
+	}
+
+	.mobile-panel {
+		position: fixed;
+		inset: 0;
+		background: var(--color-bg);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 32px;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition: opacity 240ms ease, visibility 0ms linear 240ms;
+	}
+
+	.mobile-panel a {
+		font-family: 'TWK Everett', sans-serif;
+		font-size: clamp(1.5rem, 5vw, 2.5rem);
+		font-weight: 400;
+		letter-spacing: 0;
+		text-transform: uppercase;
+		color: var(--color-text);
+		text-align: center;
+	}
+
+	.site-header.is-menu-open .mobile-panel {
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
+		transition: opacity 240ms ease;
+	}
+
+	.site-header.is-menu-open .site-nav {
+		position: relative;
+		z-index: 2;
+	}
+
+	:global(body.has-menu-open) {
+		overflow: hidden;
 	}
 
 	@media (max-width: 1439.98px) {
 		.site-nav {
-			width: min(100%, 810px);
-			padding: 16px 32px 12px;
+			padding: 16px clamp(20px, 4vw, 48px) 12px;
 		}
 
-		.desktop-links :global(a),
-		.mobile-menu {
-			font-size: 14px;
-		}
 	}
 
 	@media (max-width: 809.98px) {
 		.site-nav {
-			width: min(100%, 390px);
 			padding: 20px 24px 16px;
 		}
 
@@ -100,8 +170,89 @@ import HeaderLink from './HeaderLink.astro';
 			display: none;
 		}
 
-		.mobile-menu {
+		.mobile-toggle {
 			display: block;
+		}
+
+		.mobile-panel {
+			padding-top: 120px;
 		}
 	}
 </style>
+
+<script is:inline>
+	const header = document.querySelector('.site-header');
+
+	if (header) {
+		let lastScrollY = window.scrollY;
+		const threshold = 12;
+		let ticking = false;
+		const menuToggle = header.querySelector('.mobile-toggle');
+		const menuPanel = header.querySelector('#mobile-panel');
+
+		const setMenuOpen = (isOpen) => {
+			header.classList.toggle('is-menu-open', isOpen);
+			document.body.classList.toggle('has-menu-open', isOpen);
+			if (menuToggle) {
+				menuToggle.setAttribute('aria-expanded', String(isOpen));
+			}
+			if (menuPanel) {
+				menuPanel.setAttribute('aria-hidden', String(!isOpen));
+			}
+		};
+
+		if (menuToggle && menuPanel) {
+			menuToggle.addEventListener('click', () => {
+				const isOpen = header.classList.contains('is-menu-open');
+				setMenuOpen(!isOpen);
+			});
+
+			menuPanel.querySelectorAll('a').forEach((link) => {
+				link.addEventListener('click', () => setMenuOpen(false));
+			});
+
+			window.addEventListener('keydown', (event) => {
+				if (event.key === 'Escape' && header.classList.contains('is-menu-open')) {
+					setMenuOpen(false);
+				}
+			});
+		}
+
+		const updateHeader = () => {
+			const currentY = window.scrollY;
+			const delta = currentY - lastScrollY;
+
+			if (header.classList.contains('is-menu-open')) {
+				ticking = false;
+				return;
+			}
+
+			if (currentY <= 0) {
+				header.classList.remove('is-hidden');
+				lastScrollY = 0;
+				ticking = false;
+				return;
+			}
+
+			if (Math.abs(delta) >= threshold) {
+				if (delta > 0) {
+					header.classList.add('is-hidden');
+				} else {
+					header.classList.remove('is-hidden');
+				}
+				lastScrollY = currentY;
+			}
+
+			ticking = false;
+		};
+
+		const onScroll = () => {
+			if (!ticking) {
+				window.requestAnimationFrame(updateHeader);
+				ticking = true;
+			}
+		};
+
+		window.addEventListener('scroll', onScroll, { passive: true });
+	}
+</script>

@@ -28,12 +28,15 @@
 	.site-footer {
 		display: flex;
 		justify-content: center;
-		background: var(--color-footer-bg);
-		color: var(--color-footer-text);
+		background: var(--color-bg);
+		color: var(--color-text);
+		font-family: 'TWK Everett Bold', sans-serif;
+		font-weight: 400;
+		font-synthesis: none;
 	}
 
 	.footer-inner {
-		width: min(100%, 1440px);
+		width: min(100%, var(--site-max-width));
 		padding: 24px 48px;
 		display: flex;
 		align-items: flex-start;
@@ -61,11 +64,11 @@
 
 	.footer-location span,
 	.footer-col a {
-		font-family: 'TWK Everett', sans-serif;
+		font-family: 'TWK Everett Bold', sans-serif;
 		font-size: 16px;
-		font-weight: 400;
+		font-weight: 700;
 		line-height: 1;
-		color: var(--color-footer-text);
+		color: var(--color-text);
 	}
 
 	.footer-col a {
@@ -101,3 +104,4 @@
 		}
 	}
 </style>
+
