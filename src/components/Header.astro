@@ -34,7 +34,7 @@ import HeaderLink from './HeaderLink.astro';
 		top: 0;
 		left: 0;
 		right: 0;
-		padding: 0px 48px 16px 48px;
+		z-index: 1000;
 		display: flex;
 		justify-content: center;
 		pointer-events: none;
@@ -52,9 +52,10 @@ import HeaderLink from './HeaderLink.astro';
 
 	.site-nav {
 		pointer-events: auto;
-		width: 100%;
-		height: auto;
-		padding:20px 48px 16px 48px;
+		width: min(100%, 1600px);
+		margin: 0 auto;
+		height: 60px;
+		padding: 45px clamp(24px, 4vw, 64px) 16px;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -98,6 +99,7 @@ import HeaderLink from './HeaderLink.astro';
 		background: transparent;
 		padding: 0;
 		cursor: pointer;
+		margin-left: auto;
 	}
 
 	.desktop-links :global(a) {
