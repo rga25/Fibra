@@ -1,47 +1,28 @@
 ---
 import ProjectCard from './ProjectCard.astro';
-import type { Project } from '../consts';
-
-type CardAspect = 'default' | 'medium' | 'wide';
+import type { ProjectData } from '../types/portfolio';
 
 type Props = {
-	projects: Project[];
+	projects?: ProjectData[] | null;
 };
 
 const { projects } = Astro.props;
+const normalizedProjects = (projects ?? [])
+	.filter((project): project is ProjectData => Boolean(project?.slug?.current))
+	.sort((a, b) => {
+		const aColumn = a.portfolioColumn ?? Number.MAX_SAFE_INTEGER;
+		const bColumn = b.portfolioColumn ?? Number.MAX_SAFE_INTEGER;
+		if (aColumn !== bColumn) return aColumn - bColumn;
 
-const columns = [
-	['vidgis', 'intipalka', 'mommade', 'indiespirit', 'void'],
-	['pandilla', 'cacaosuyo', 'yanquiza', 'mrperkins', 'shushupe'],
-	['aware', 'bamboobalance', 'dalima', 'koko9', 'mrsandean'],
-];
+		const aOrder = a.portfolioOrder ?? Number.MAX_SAFE_INTEGER;
+		const bOrder = b.portfolioOrder ?? Number.MAX_SAFE_INTEGER;
+		if (aOrder !== bOrder) return aOrder - bOrder;
 
-const aspectBySlug = new Map<string, CardAspect>([
-	['vidgis', 'medium'],
-	['intipalka', 'medium'],
-	['cacaosuyo', 'medium'],
-	['yanquiza', 'medium'],
-	['aware', 'medium'],
-	['koko9', 'medium'],
-	['mommade', 'wide'],
-	['shushupe', 'wide'],
-	['dalima', 'wide'],
-]);
+		return (a.slug?.current ?? '').localeCompare(b.slug?.current ?? '');
+	});
 
-const projectsBySlug = new Map(projects.map((project) => [project.slug, project]));
-
-const orderedColumns = columns.map((column) =>
-	column.map((slug) => {
-		const project = projectsBySlug.get(slug);
-		if (!project) {
-			throw new Error(`Missing project for slug "${slug}" in projects.`);
-		}
-
-		return {
-			...project,
-			aspect: aspectBySlug.get(slug) ?? 'default',
-		};
-	})
+const orderedColumns = [1, 2, 3].map((column) =>
+	normalizedProjects.filter((project) => (project.portfolioColumn ?? 1) === column)
 );
 ---
 
@@ -52,9 +33,9 @@ const orderedColumns = columns.map((column) =>
 				{column.map((project) => (
 					<ProjectCard
 						title={project.title}
-						slug={project.slug}
-						cover={project.cover}
-						aspect={project.aspect}
+						slug={project.slug?.current}
+						coverImage={project.coverImage}
+						aspect={project.cardAspect ?? 'default'}
 					/>
 				))}
 			</div>

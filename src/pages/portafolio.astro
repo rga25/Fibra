@@ -1,9 +1,54 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectGrid from '../components/ProjectGrid.astro';
-import { projects } from '../consts';
+import { client, isSanityConfigured } from '../lib/sanityClient';
+import type { PortfolioPageData, ProjectData } from '../types/portfolio';
+
+const portfolioPageQuery = `
+	*[_type == "portfolioPage"][0]{
+		title,
+		projects[]->{
+			_id,
+			title,
+			slug,
+			coverImage,
+			cardAspect,
+			portfolioColumn,
+			portfolioOrder
+		}
+	}
+`;
+
+const allProjectsQuery = `
+	*[_type == "project" && !(_id in path("drafts.**"))]
+	| order(portfolioColumn asc, portfolioOrder asc){
+		_id,
+		title,
+		slug,
+		coverImage,
+		cardAspect,
+		portfolioColumn,
+		portfolioOrder
+	}
+`;
+
+let pageData: PortfolioPageData | null = null;
+let projects: ProjectData[] = [];
+
+if (isSanityConfigured && client) {
+	try {
+		pageData = await client.fetch<PortfolioPageData | null>(portfolioPageQuery);
+		const manualProjects = pageData?.projects ?? [];
+		projects = manualProjects.length
+			? manualProjects
+			: await client.fetch<ProjectData[]>(allProjectsQuery);
+	} catch {
+		pageData = null;
+		projects = [];
+	}
+}
 ---
 
-<BaseLayout title="Portafolio">
+<BaseLayout title={pageData?.title ?? 'Portafolio'}>
 	<ProjectGrid projects={projects} />
 </BaseLayout>

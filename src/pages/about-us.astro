@@ -1,34 +1,66 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { client, isSanityConfigured } from '../lib/sanityClient';
+import { urlFor } from '../lib/sanityImage';
+import type { AboutPageData } from '../types/about';
+
+const aboutPageQuery = `
+	*[_type == "aboutPage"][0]{
+		_id,
+		title,
+		heroImage,
+		heroAlt,
+		body,
+		tagline
+	}
+`;
+
+const fallbackData: AboutPageData = {
+	title: 'About us',
+	heroAlt: 'Fibra studio work',
+	body: `Fibra is what we're made of - the invisible thread that defines us. We bring each brand's essence to life, giving it personality that goes beyond the senses - sparking emotions, shifting perspectives, transforming its world. Fibra deeply understands a brand's reason for being, feels its urgency to exist, and creates it to move everyone who experiences it.`,
+	tagline: ['Latin design', 'with heart'],
+};
+
+let data: AboutPageData = fallbackData;
+if (isSanityConfigured && client) {
+	try {
+		data = (await client.fetch<AboutPageData | null>(aboutPageQuery)) ?? fallbackData;
+	} catch {
+		data = fallbackData;
+	}
+}
+
+const heroImageUrl = data?.heroImage ? urlFor(data.heroImage).url() : null;
 ---
 
-<BaseLayout title="About us">
+<BaseLayout title={data?.title ?? 'About us'}>
 	<section class="about">
 		<div class="about-inner" data-reveal>
 			<div class="about-hero-image">
-				<img
-					src="/Aboutus.avif"
-					width="2560"
-					height="629"
-					alt="Fibra studio work"
-					loading="lazy"
-					decoding="async"
-				/>
+				{heroImageUrl ? (
+					<img
+						src={heroImageUrl}
+						width="2560"
+						height="629"
+						alt={data?.heroAlt ?? data?.title ?? ''}
+						loading="lazy"
+						decoding="async"
+					/>
+				) : null}
 			</div>
 
 			<div class="about-content">
-				<h1 class="about-title">About us</h1>
+				<h1 class="about-title">{data?.title ?? ''}</h1>
 
 				<div class="about-copy">
 					<p class="about-body">
-						Fibra is what we're made of - the invisible thread that defines us. We bring each brand's
-						essence to life, giving it personality that goes beyond the senses - sparking emotions,
-						shifting perspectives, transforming its world. Fibra deeply understands a brand's reason
-						for being, feels its urgency to exist, and creates it to move everyone who experiences it.
+						{data?.body ?? ''}
 					</p>
 					<div class="about-tagline">
-						<span>Latin design</span>
-						<span>with heart</span>
+						{(data?.tagline ?? []).map((line) => (
+							<span>{line}</span>
+						))}
 					</div>
 				</div>
 			</div>

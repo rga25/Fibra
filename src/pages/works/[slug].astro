@@ -1,131 +1,134 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { projects, type Project } from '../../consts';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import sharp from 'sharp';
+import { client, isSanityConfigured } from '../../lib/sanityClient';
+import { urlFor } from '../../lib/sanityImage';
+import type { ProjectData, ProjectMediaItem } from '../../types/portfolio';
 
-export function getStaticPaths() {
+type WorkProjectData = ProjectData & {
+	legacyCover?: string;
+};
+
+type ResolvedMediaItem = {
+	kind: 'image' | 'video';
+	imageUrl?: string;
+	videoUrl?: string;
+	pairGroup?: string | null;
+	sequence: number;
+};
+
+type MediaGroup =
+	| { type: 'single'; media: ResolvedMediaItem }
+	| { type: 'pair'; media: [ResolvedMediaItem, ResolvedMediaItem] };
+
+const workPathsQuery = `
+	*[_type == "project" && defined(slug.current) && !(_id in path("drafts.**"))]{
+		_id,
+		title,
+		slug,
+		coverImage,
+		mediaItems[]{
+			_key,
+			kind,
+			image,
+			videoUrl,
+			sequence,
+			pairGroup
+		}
+	}
+`;
+
+export async function getStaticPaths() {
+	if (isSanityConfigured && client) {
+		try {
+			const sanityProjects = await client.fetch<WorkProjectData[]>(workPathsQuery);
+			const validProjects = (sanityProjects ?? []).filter((project) => project?.slug?.current);
+			if (validProjects.length > 0) {
+				return validProjects.map((project) => ({
+					params: { slug: project.slug?.current ?? '' },
+					props: { project },
+				}));
+			}
+		} catch {
+			// Fallback to local data if Sanity is unavailable during build.
+		}
+	}
+
 	return projects.map((project) => ({
 		params: { slug: project.slug },
-		props: { project },
+		props: {
+			project: {
+				title: project.title,
+				slug: { current: project.slug },
+				legacyCover: project.cover,
+			},
+		},
 	}));
 }
 
-const { project } = Astro.props as { project: Project };
+const { project } = Astro.props as { project: WorkProjectData };
 
-const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-const imageExts = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']);
-const videoExts = new Set(['.mp4']);
-const folderName = project.cover.split('/')[1] ?? '';
-const folderPath = path.join(process.cwd(), 'public', folderName);
+const validMediaItems = (project?.mediaItems ?? [])
+	.filter((item): item is ProjectMediaItem => Boolean(item))
+	.filter((item) => {
+		if (item?.kind === 'video') return Boolean(item?.videoUrl);
+		if (item?.kind === 'image') return Boolean(item?.image);
+		return false;
+	})
+	.sort((a, b) => (a?.sequence ?? Number.MAX_SAFE_INTEGER) - (b?.sequence ?? Number.MAX_SAFE_INTEGER));
 
-type MediaKind = 'image' | 'video';
-type MediaEntry = { src: string; width: number; height: number; file: string; number?: number; kind: MediaKind };
-type MediaGroup = { type: 'single'; media: MediaEntry } | { type: 'pair'; media: MediaEntry[] };
-
-const buildGroups = (ordered: Array<number | number[]>, mediaByNumber: Map<number, MediaEntry>) => {
-	const groups: MediaGroup[] = [];
-	ordered.forEach((item) => {
-		if (Array.isArray(item)) {
-			const pair = item.map((num) => mediaByNumber.get(num)).filter(Boolean) as MediaEntry[];
-			if (pair.length) groups.push({ type: 'pair', media: pair });
-		} else {
-			const media = mediaByNumber.get(item);
-			if (media) groups.push({ type: 'single', media });
-		}
-	});
-	return groups;
-};
-
-let mediaEntries: MediaEntry[] = [];
-
-try {
-	const files = (await fs.readdir(folderPath))
-		.filter((file) => {
-			const ext = path.extname(file).toLowerCase();
-			return imageExts.has(ext) || videoExts.has(ext);
-		})
-		.sort((a, b) => collator.compare(a, b));
-
-	mediaEntries = await Promise.all(
-		files.map(async (file) => {
-			const ext = path.extname(file).toLowerCase();
-			const kind: MediaKind = videoExts.has(ext) ? 'video' : 'image';
-			let width = 0;
-			let height = 0;
-			if (kind === 'image') {
-				try {
-					const meta = await sharp(path.join(folderPath, file)).metadata();
-					width = meta.width ?? 0;
-					height = meta.height ?? 0;
-				} catch {
-					// ignore metadata errors
-				}
-			}
-			const numberMatch = file.match(/-(\d+)\./i);
+const resolvedMedia: ResolvedMediaItem[] = validMediaItems
+	.map((item, index) => {
+		const sequence = item?.sequence ?? index + 1;
+		if (item?.kind === 'video') {
 			return {
-				src: `/${folderName}/${file}`,
-				width,
-				height,
-				file,
-				number: numberMatch ? Number(numberMatch[1]) : undefined,
-				kind,
+				kind: 'video',
+				videoUrl: item?.videoUrl ?? undefined,
+				pairGroup: item?.pairGroup ?? null,
+				sequence,
 			};
-		})
-	);
-} catch {
-	mediaEntries = [{ src: project.cover, width: 0, height: 0, file: project.cover, kind: 'image' }];
-}
+		}
 
-const orderBySlug = new Map<string, Array<number | number[]>>([
-	['vidgis', [1, 2, 3, 4, [5, 6], 7, [8, 9], 10, 11]],
-	['aware', [1, 2, 3, [4, 5], 6, [7, 8], [9, 10], [11, 12], 13]],
-	['intipalka', [1, [2, 3], 4, 5, [6, 7], 8, 9, 10, [11, 12]]],
-	['cacaosuyo', [1, 2, 3, 4, 5, 6, 7]],
-	['bamboobalance', [1, 2, [3, 4], [5, 6], 7, 8, 9, 10]],
-	['pandilla', [1, [2, 3], 4, [5, 6], 7, 8, 9, 10, [11, 12], 13, 14, [15, 16], 17, 18, 19, 20]],
-	['indiespirit', [1, [2, 3], 4, 5, 6, [7, 8], 9]],
-	['yanquiza', [1, 2, [3, 4], 5, 6, [7, 8], 9, 10]],
-	['dalima', [1, 2, [3, 4], [5, 6], 7, [8, 9], 10, [11, 12], 13]],
-	['mrperkins', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
-	['koko9', [1, 2, [3, 4], 5, [6, 7], 8, 9, 10]],
-	['mommade', [1, 2, [3, 4], 5, [6, 7], [8, 9], [10, 11], 12, 13]],
-	['void', [1, [2, 3], 4, 5, 6, 7, 8]],
-	['shushupe', [1, 2, 3, 4]],
-	['mrsandean', [1, [2, 3], 4, 5, 6, [7, 8], 9, 10, 11, 12]],
-]);
+		const imageUrl = item?.image ? urlFor(item.image).url() : null;
+		if (!imageUrl) return null;
+		return {
+			kind: 'image',
+			imageUrl,
+			pairGroup: item?.pairGroup ?? null,
+			sequence,
+		};
+	})
+	.filter((item): item is ResolvedMediaItem => Boolean(item));
 
-const order = orderBySlug.get(project.slug);
-if (!order) {
-	throw new Error(`Missing image order for project "${project.slug}".`);
-}
-
-const mediaByNumber = new Map<number, MediaEntry>();
-mediaEntries.forEach((entry) => {
-	if (entry.number) mediaByNumber.set(entry.number, entry);
-});
-
-const missingNumbers: number[] = [];
-order.forEach((item) => {
-	if (Array.isArray(item)) {
-		item.forEach((num) => {
-			if (!mediaByNumber.has(num)) missingNumbers.push(num);
-		});
-	} else if (!mediaByNumber.has(item)) {
-		missingNumbers.push(item);
+const groupedMedia: MediaGroup[] = [];
+for (let index = 0; index < resolvedMedia.length; index += 1) {
+	const current = resolvedMedia[index];
+	const next = resolvedMedia[index + 1];
+	if (
+		current?.pairGroup &&
+		next?.pairGroup &&
+		current.pairGroup === next.pairGroup
+	) {
+		groupedMedia.push({ type: 'pair', media: [current, next] });
+		index += 1;
+	} else {
+		groupedMedia.push({ type: 'single', media: current });
 	}
-});
-
-if (missingNumbers.length > 0) {
-	const uniqueMissing = Array.from(new Set(missingNumbers)).sort((a, b) => a - b);
-	throw new Error(`Missing media file(s) for "${project.slug}": ${uniqueMissing.join(', ')}`);
 }
 
-const groupedMedia = buildGroups(order, mediaByNumber);
+if (!groupedMedia.length && project?.legacyCover) {
+	groupedMedia.push({
+		type: 'single',
+		media: {
+			kind: 'image',
+			imageUrl: project.legacyCover,
+			sequence: 1,
+		},
+	});
+}
 ---
 
-<BaseLayout title={project.title} transparentHeader>
+<BaseLayout title={project?.title ?? ''} transparentHeader>
 	<section class="work">
 		<div class="work-inner">
 			<div class="work-media-stack">
@@ -136,7 +139,7 @@ const groupedMedia = buildGroups(order, mediaByNumber);
 								<div class="work-media">
 									{item.kind === 'video' ? (
 										<video
-											src={item.src}
+											src={item.videoUrl}
 											autoplay
 											loop
 											muted
@@ -144,7 +147,12 @@ const groupedMedia = buildGroups(order, mediaByNumber);
 											preload="metadata"
 										/>
 									) : (
-										<img src={item.src} alt={project.title} loading="lazy" decoding="async" />
+										<img
+											src={item.imageUrl}
+											alt={project?.title ?? ''}
+											loading="lazy"
+											decoding="async"
+										/>
 									)}
 								</div>
 							))}
@@ -153,7 +161,7 @@ const groupedMedia = buildGroups(order, mediaByNumber);
 						<div class="work-media">
 							{group.media.kind === 'video' ? (
 								<video
-									src={group.media.src}
+									src={group.media.videoUrl}
 									autoplay
 									loop
 									muted
@@ -162,8 +170,8 @@ const groupedMedia = buildGroups(order, mediaByNumber);
 								/>
 							) : (
 								<img
-									src={group.media.src}
-									alt={project.title}
+									src={group.media.imageUrl}
+									alt={project?.title ?? ''}
 									loading="lazy"
 									decoding="async"
 								/>

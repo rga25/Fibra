@@ -1,39 +1,31 @@
 ﻿---
-type CardAspect = 'default' | 'medium' | 'wide';
+import { urlFor } from '../lib/sanityImage';
+import type { CardAspect } from '../types/portfolio';
+import type { SanityImage } from '../types/sanity';
 
 type Props = {
-	title: string;
-	slug: string;
-	cover: string;
-	aspect?: CardAspect;
+	title?: string | null;
+	slug?: string | null;
+	coverImage?: SanityImage | null;
+	aspect?: CardAspect | null;
 };
 
-const { title, slug, cover, aspect = 'default' } = Astro.props;
-const href = `/works/${slug}`;
+const { title, slug, coverImage, aspect = 'default' } = Astro.props;
+const href = slug ? `/works/${slug}` : '#';
+const imageUrl = coverImage ? urlFor(coverImage).url() : null;
 ---
 
 <a class={`card card--${aspect}`} href={href} data-reveal>
 	<div class="media">
-		<img src={cover} alt={title} loading="lazy" decoding="async" />
+		{imageUrl ? (
+			<img src={imageUrl} alt={title ?? ''} loading="lazy" decoding="async" />
+		) : null}
 	</div>
 
 	<div class="meta">
-		<span class="title">{title}</span>
+		<span class="title">{title ?? ''}</span>
 		<span class="arrow" aria-hidden="true">
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				viewBox="0 0 24 24"
-				width="24"
-				height="24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			>
-				<path d="M7 17L17 7" />
-				<path d="M7 7h10v10" />
-			</svg>
+			<img src="/icons/arrow-up-left-2.svg" alt="" loading="lazy" decoding="async" />
 		</span>
 	</div>
 </a>
@@ -106,7 +98,7 @@ const href = `/works/${slug}`;
 		color: var(--color-muted);
 	}
 
-	.arrow svg {
+	.arrow img {
 		width: 100%;
 		height: 100%;
 		display: block;
