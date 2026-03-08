@@ -1,23 +1,59 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { client, isSanityConfigured } from '../lib/sanityClient';
+import { urlFor } from '../lib/sanityImage';
+import type { SanityImage } from '../types/sanity';
 
 // TODO: Define el endpoint real del formulario.
 const formAction = '#';
+
+type ContactPageData = {
+	heroImage?: SanityImage | null;
+	heroAlt?: string | null;
+};
+
+const contactPageQuery = `
+	*[_type == "contactPage"][0]{
+		heroImage,
+		heroAlt
+	}
+`;
+
+const fallbackHeroImage = '/Aboutus.avif';
+const fallbackHeroAlt = 'Fibra team';
+
+let heroImageUrl = fallbackHeroImage;
+let heroAlt = fallbackHeroAlt;
+
+if (isSanityConfigured && client) {
+	try {
+		const contactPage = await client.fetch<ContactPageData | null>(contactPageQuery);
+		if (contactPage?.heroImage) {
+			heroImageUrl = urlFor(contactPage.heroImage).url();
+		}
+		if (contactPage?.heroAlt) {
+			heroAlt = contactPage.heroAlt;
+		}
+	} catch {
+		heroImageUrl = fallbackHeroImage;
+		heroAlt = fallbackHeroAlt;
+	}
+}
 ---
 
 <BaseLayout title="Contact">
 	<section class="contact">
 		<div class="contact-hero-image">
 			<img
-				src="/Aboutus.avif"
+				src={heroImageUrl}
 				width="2560"
 				height="629"
-				alt="Fibra team"
+				alt={heroAlt}
 				loading="lazy"
 				decoding="async"
 			/>
 		</div>
-		<div class="contact-inner">
+		<div class="contact-inner container">
 			<div class="contact-grid">
 				<header class="contact-hero">
 					<h1 class="contact-title">&iexcl;Let&apos;s connect!</h1>
@@ -48,7 +84,7 @@ const formAction = '#';
 							</select>
 						</label>
 
-						<label class="form-field">
+						<label class="form-field form-field--message">
 							<span>Tell us about your project</span>
 							<textarea name="message" rows="4" required></textarea>
 						</label>
@@ -71,6 +107,7 @@ const formAction = '#';
 		display: flex;
 		justify-content: center;
 		flex-direction: column;
+		background: var(--color-bg);
 	}
 
 	.contact-hero-image {
@@ -79,7 +116,7 @@ const formAction = '#';
 		margin-left: 50%;
 		transform: translateX(-50%);
 		aspect-ratio: 2560 / 629;
-		background: #e9e6e0;
+		background: var(--color-bg);
 	}
 
 	.contact-hero-image img {
@@ -92,7 +129,7 @@ const formAction = '#';
 
 	.contact-inner {
 		width: 100%;
-		padding: 48px 48px 80px;
+		padding: 48px 0 80px;
 		display: flex;
 		flex-direction: column;
 		gap: 32px;
@@ -110,20 +147,22 @@ const formAction = '#';
 
 	.contact-title {
 		margin: 0;
-		font-family: "TWK Everett Regular", "TWK Everett Regular Placeholder", sans-serif;
+		font-family: var(--font-sans);
 		font-size: 48px;
 		font-weight: 400;
 		line-height: 1.02;
 		text-transform: none;
 		color: var(--color-text);
+		transform: translate(50px, 0px);
 	}
 
 	.contact-subtitle {
 		margin: 0;
-		font-family: "TWK Everett Mono Light", "TWK Everett Mono Light Placeholder", monospace;
+		font-family: var(--font-mono);
 		font-size: 20px;
 		line-height: 1.4;
 		color: var(--color-muted);
+		transform: translate(50px, 0px);
 	}
 
 	.contact-tagline {
@@ -136,12 +175,16 @@ const formAction = '#';
 
 	.contact-tagline span {
 		display: block;
-		font-family: 'TWK Everett Mono Light', 'TWK Everett Mono', monospace;
-		font-size: 16px;
+		font-family: var(--font-mono);
+		font-size: 17.31px;
 		font-weight: 400;
 		line-height: 20px;
 		letter-spacing: 0;
 		text-transform: none;
+		opacity: 1;
+		transform: none;
+		transition: 180ms ease;
+		animation: none;
 	}
 
 	.contact-grid {
@@ -155,22 +198,27 @@ const formAction = '#';
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
+		margin-left: 200px;
+		margin-top: -10px
 	}
 
 	.contact-form {
+		--form-field-width: 648px;
+		--form-field-height: 60px;
 		display: flex;
 		flex-direction: column;
-		gap: 22px;
+		gap: var(--space-5);
 		padding: 0;
 		border-radius: 0;
 		background: transparent;
 		box-shadow: none;
 		width: 100%;
+		max-width: var(--form-field-width);
 	}
 
 	.form-row {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: 24px;
 	}
 
@@ -178,17 +226,23 @@ const formAction = '#';
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		font-family: 'TWK Everett', sans-serif;
-		font-size: 14px;
+		font-family: var(--font-sans);
+		font-size: 15px;
 		color: var(--color-text);
+		width: 100%;
+		min-height: var(--form-field-height);
+	}
+
+	.form-field--message {
+		min-height: auto;
 	}
 
 	.form-field span {
-		font-family: 'TWK Everett', sans-serif;
-		font-size: 14px;
+		font-family: var(--font-sans);
+		font-size: 17.31px;
 		letter-spacing: 0;
 		text-transform: none;
-		color: var(--color-muted);
+		color: var(--color-text);
 	}
 
 	.form-field input,
@@ -196,54 +250,82 @@ const formAction = '#';
 		width: 100%;
 		padding: 8px 0 10px;
 		border: none;
-		border-bottom: 1px solid #8f8b81;
+		border-bottom: 1px solid var(--border-strong);
 		border-radius: 0;
-		font-family: 'TWK Everett', sans-serif;
+		font-family: var(--font-sans);
 		font-size: 15px;
 		color: var(--color-text);
 		background: transparent;
 		outline: none;
+		transition: border-color 180ms ease;
 	}
 
 	.form-field textarea {
 		resize: none;
-		min-height: 80px;
+		min-height: 120px;
 	}
 
 	.form-field select {
 		width: 100%;
 		padding: 10px 12px;
-		border-radius: 10px;
-		border: 1px solid #e1ddd3;
-		background: #f3f1ea;
-		font-family: 'TWK Everett', sans-serif;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--border-subtle);
+		background: var(--surface-4);
+		font-family: var(--font-sans);
 		font-size: 14px;
 		color: var(--color-text);
+		transition:
+			border-color 180ms ease,
+			background-color 180ms ease,
+			box-shadow 180ms ease;
+	}
+
+	.form-field input::placeholder,
+	.form-field textarea::placeholder {
+		color: var(--color-muted);
+		opacity: 0.62;
+	}
+
+	.form-field input:focus,
+	.form-field textarea:focus,
+	.form-field select:focus {
+		border-color: var(--color-text);
+	}
+
+	.form-field input:focus-visible,
+	.form-field textarea:focus-visible,
+	.form-field select:focus-visible {
+		box-shadow: none;
 	}
 
 	.form-submit {
 		align-self: stretch;
 		padding: 12px 18px;
-		border-radius: 8px;
+		border-radius: 0;
 		border: none;
 		background: var(--color-text);
-		color: #faf9f3;
-		font-family: 'TWK Everett', sans-serif;
+		color: var(--bg);
+		font-family: var(--font-sans);
 		font-size: 14px;
 		letter-spacing: 0;
 		text-transform: none;
 		cursor: pointer;
-		transition: opacity 180ms ease;
+		transition: opacity 180ms ease, transform 180ms ease;
 	}
 
 	.form-submit:hover {
-		opacity: 0.85;
+		opacity: 0.9;
+		transform: translateY(-1px);
+	}
+
+	.form-submit:focus-visible {
+		opacity: 1;
+		transform: none;
 	}
 
 	@media (max-width: 1439.98px) {
 		.contact-inner {
-			width: min(100%, 810px);
-			padding: 40px 32px 72px;
+			padding: 40px 0 72px;
 		}
 
 		.contact-grid {
@@ -251,14 +333,13 @@ const formAction = '#';
 		}
 
 		.contact-form {
-			max-width: 680px;
+			max-width: var(--form-field-width);
 		}
 	}
 
 	@media (max-width: 809.98px) {
 		.contact-inner {
-			width: min(100%, 390px);
-			padding: 32px 24px 56px;
+			padding: 32px 0 56px;
 			gap: 32px;
 		}
 

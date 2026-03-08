@@ -1,25 +1,78 @@
+---
+import { client, isSanityConfigured } from '../lib/sanityClient';
+
+type FooterLink = {
+	label?: string | null;
+	url?: string | null;
+};
+
+type SiteSettingsData = {
+	footerLinks?: FooterLink[] | null;
+};
+
+const footerLinksQuery = `
+	*[_type == "siteSettings"][0]{
+		footerLinks[]{
+			label,
+			url
+		}
+	}
+`;
+
+const fallbackLinks: { label: string; url: string }[] = [
+	{ label: 'Instagram', url: 'https://www.instagram.com/fibra_branding/' },
+	{ label: 'Dribble', url: 'https://dribbble.com/' },
+	{ label: 'LinkedIn', url: 'https://pe.linkedin.com/company/fibra-branding' },
+	{ label: 'Behance', url: 'https://www.behance.net/Fibra?locale=es_ES' },
+];
+
+let footerLinks = fallbackLinks;
+
+if (isSanityConfigured && client) {
+	try {
+		const settings = await client.fetch<SiteSettingsData | null>(footerLinksQuery);
+		const sanitizedLinks = (settings?.footerLinks ?? [])
+			.filter((link): link is { label: string; url: string } => Boolean(link?.label && link?.url))
+			.map((link) => ({ label: link.label.trim(), url: link.url.trim() }))
+			.filter((link) => Boolean(link.label && link.url));
+
+		if (sanitizedLinks.length > 0) {
+			footerLinks = sanitizedLinks;
+		}
+	} catch {
+		footerLinks = fallbackLinks;
+	}
+}
+
+const midPoint = Math.ceil(footerLinks.length / 2);
+const footerColumns = [footerLinks.slice(0, midPoint), footerLinks.slice(midPoint)].filter(
+	(column) => column.length > 0
+);
+
+const isExternalLink = (href: string) => /^https?:\/\//i.test(href);
+---
+
 <footer class="site-footer">
-	<div class="footer-inner">
+	<div class="footer-inner container">
 		<div class="footer-location">
 			<span>Fibra Studio</span>
 			<span>Lima, Peru</span>
 		</div>
 
 		<div class="footer-socials">
-			<div class="footer-col">
-				<a href="https://www.instagram.com/fibra_branding/" target="_blank" rel="noreferrer"
-					>Instagram</a
-				>
-				<a href="https://dribbble.com/" target="_blank" rel="noreferrer">Dribble</a>
-			</div>
-			<div class="footer-col">
-				<a href="https://pe.linkedin.com/company/fibra-branding" target="_blank" rel="noreferrer"
-					>LinkedIn</a
-				>
-				<a href="https://www.behance.net/Fibra?locale=es_ES" target="_blank" rel="noreferrer"
-					>Behance</a
-				>
-			</div>
+			{footerColumns.map((column) => (
+				<div class="footer-col">
+					{column.map((link) => (
+						<a
+							href={link.url}
+							target={isExternalLink(link.url) ? '_blank' : undefined}
+							rel={isExternalLink(link.url) ? 'noreferrer' : undefined}
+						>
+							{link.label}
+						</a>
+					))}
+				</div>
+			))}
 		</div>
 	</div>
 </footer>
@@ -30,18 +83,18 @@
 		justify-content: center;
 		background: var(--color-bg);
 		color: var(--color-text);
+		letter-spacing: 0.0015em;
 		font-family: 'TWK Everett Bold', sans-serif;
-		font-weight: 400;
+		font-weight: 300;
 		font-synthesis: none;
 	}
 
 	.footer-inner {
-		width: min(100%, var(--site-max-width));
-		padding: 24px 48px;
+		padding: 24px 48px 24px 48px;
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
-		gap: 40px;
+		gap: 10px;
 	}
 
 	.footer-location {
@@ -59,7 +112,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		min-width: 78px;
+		min-width: 40px;
 	}
 
 	.footer-location span,
@@ -79,10 +132,9 @@
 		opacity: 0.75;
 	}
 
-	@media (max-width: 1439.98px) {
+	@media (max-width: 1905px) {
 		.footer-inner {
-			width: min(100%, 810px);
-			padding: 24px 32px;
+			padding: 24px 48px;
 		}
 
 		.footer-location span,
@@ -93,10 +145,9 @@
 
 	@media (max-width: 809.98px) {
 		.footer-inner {
-			width: min(100%, 390px);
-			padding: 24px;
+			padding: 24px 0;
 			flex-direction: column;
-			gap: 48px;
+			gap: 5px;
 		}
 
 		.footer-socials {
